@@ -19,8 +19,10 @@ jobs:
         env:
           FEED_URL: ${{ secrets.APPS_SCRIPT_URL }}
         run: |
+          test -n "$FEED_URL"
           mkdir -p data
           curl -fsSL "$FEED_URL" -o data/records.json
+          node -e "const d = require('./data/records.json'); if (!Array.isArray(d.records)) process.exit(1);"
 
       - name: Commit if changed
         run: |
