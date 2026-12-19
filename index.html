@@ -3,356 +3,379 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AIS Master Visibility — Live Dashboard</title>
+  <title>AIS Master Visibility — Team Workspace</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 24px; background: #0b1220; color: #e2e8f0; }
-    .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid #263552; padding-bottom: 10px; }
-    .tab-btn { background: #162033; border: 1px solid #263552; color: #cbd5e1; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
-    .tab-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 20px; background: #0b1220; color: #e2e8f0; }
+    .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .nav-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .sheet-row { display: flex; gap: 6px; flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid #263552; }
+    button { padding: 8px 13px; border-radius: 8px; border: 1px solid #334155; background: #162033; color: #cbd5e1; cursor: pointer; font-size: 13px; }
+    button.active { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; }
+    button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    input, select { padding: 8px 11px; border-radius: 8px; border: 1px solid #334155; background: #162033; color: #fff; font-size: 13px; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .card { background: #162033; border: 1px solid #263552; border-radius: 10px; padding: 14px; }
+    .card b { display: block; font-size: 22px; margin-top: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 16px; }
     .panel { display: none; }
     .panel.active { display: block; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .card { background: #162033; padding: 14px 16px; border-radius: 10px; border: 1px solid #263552; }
-    .card b { font-size: 22px; display: block; margin-top: 6px; }
-    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
-    input, select, button { padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #162033; color: #fff; }
-    button { cursor: pointer; background: #2563eb; border-color: #2563eb; }
-    button.secondary { background: #1e293b; border-color: #475569; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 20px; }
-    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid #263552; }
+    .table-wrap { overflow-x: auto; border: 1px solid #263552; border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; background: #162033; font-size: 13px; }
     th, td { padding: 8px 10px; border-bottom: 1px solid #263552; text-align: left; white-space: nowrap; }
-    tr.dup { background: rgba(239, 68, 68, 0.14); }
     .meta { color: #94a3b8; font-size: 13px; }
     .err { color: #fca5a5; }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-    .ok { background: rgba(34, 197, 94, 0.18); color: #86efac; }
-    .warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
-    .bad { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
-    .lookup-box { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
-    .lookup-input { flex: 1; min-width: 260px; font-size: 15px; }
-    .result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
   </style>
 </head>
 <body>
   <div class="top">
-    <h2>AIS Master Visibility — Live Dashboard</h2>
-    <div class="meta" id="syncMeta">Initializing...</div>
+    <div>
+      <h2 style="margin:0;">AIS Master Visibility — Team Dashboard</h2>
+      <div class="meta" id="syncMeta">Initializing...</div>
+    </div>
+    <div class="controls" style="margin:0;">
+      <label class="meta"><input type="checkbox" id="autoSync" checked /> Live Sync (30s)</label>
+      <button id="syncBtn" class="primary" type="button">Sync Now</button>
+      <button id="csvBtn" type="button">Export CSV</button>
+    </div>
   </div>
 
-  <div class="controls">
-    <label class="meta"><input type="checkbox" id="liveSyncToggle" checked /> Auto-Sync (30s)</label>
-    <button id="refreshBtn" type="button">Sync Now</button>
-    <button id="exportBtn" class="secondary" type="button">Export CSV</button>
+  <!-- 3 Main Pages -->
+  <div class="nav-row" id="pageNav">
+    <button class="active" data-page="detailed" type="button">1. Detailed RTO Analysis</button>
+    <button data-page="today" type="button">2. Today Live Report</button>
+    <button data-page="cert" type="button">3. Certificate Issue Log</button>
   </div>
 
-  <div class="tabs">
-    <button class="tab-btn active" data-tab="overviewTab" type="button">Overview Dashboard</button>
-    <button class="tab-btn" data-tab="statusTab" type="button">Remark & Status Check</button>
-  </div>
+  <!-- Dynamic Sheet Tab Buttons -->
+  <div class="sheet-row" id="sheetTabs"></div>
 
-  <!-- TAB 1: OVERVIEW -->
-  <section id="overviewTab" class="panel active">
+  <!-- PAGE 1: DETAILED / RTO ANALYSIS -->
+  <section id="page-detailed" class="panel active">
     <div class="controls">
-      <input id="search" placeholder="Search Vehicle / IMEI / Teammate..." />
-      <select id="projectFilter"><option value="">All Projects</option></select>
-      <select id="remarkFilter"><option value="">All Remarks</option></select>
-      <select id="monthFilter"><option value="">All Months</option></select>
-      <label class="meta"><input type="checkbox" id="dupOnly" /> Duplicates only</label>
+      <select id="rtoSelect"><option value="">All RTOs</option></select>
+      <select id="monthSelect"><option value="">All Months</option></select>
+      <input id="searchInput" placeholder="Search vehicle / IMEI / teammate..." />
     </div>
-
-    <div class="kpis" id="kpis"></div>
-
+    <div class="kpis" id="detailedKpis"></div>
     <div class="grid">
-      <div class="card"><canvas id="projectChart"></canvas></div>
       <div class="card"><canvas id="remarkChart"></canvas></div>
+      <div class="card"><canvas id="monthChart"></canvas></div>
     </div>
+    <div class="table-wrap"><table><thead id="mainThead"></thead><tbody id="mainTbody"></tbody></table></div>
+  </section>
 
+  <!-- PAGE 2: TODAY LIVE REPORT -->
+  <section id="page-today" class="panel">
+    <div class="controls">
+      <input type="date" id="todayDate" />
+      <select id="todayRto"><option value="">All RTOs</option></select>
+    </div>
+    <div class="kpis" id="todayKpis"></div>
+    <div class="grid">
+      <div class="card"><canvas id="teammateChart"></canvas></div>
+      <div class="card">
+        <h3 style="margin-top:0;">Teammate Certificate Leaderboard</h3>
+        <div class="table-wrap"><table><thead><tr><th>Teammate</th><th>Certificates Issued</th><th>Total Touched</th></tr></thead><tbody id="leaderTbody"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: CERTIFICATE ISSUE LOG -->
+  <section id="page-cert" class="panel">
+    <div class="controls">
+      <input id="certSearch" placeholder="Filter vehicle / teammate / RTO..." />
+      <input type="date" id="certDate" />
+    </div>
     <div class="table-wrap">
       <table>
-        <thead>
-          <tr>
-            <th>Date</th><th>Project</th><th>Remark</th><th>Vehicle</th>
-            <th>IMEI</th><th>Serial</th><th>ICCID</th><th>Device</th><th>Teammate</th><th>Month</th>
-          </tr>
-        </thead>
-        <tbody id="tbody"></tbody>
+        <thead><tr><th>Vehicle Number</th><th>Date</th><th>Time</th><th>Teammate</th><th>Project / RTO</th><th>IMEI</th></tr></thead>
+        <tbody id="certTbody"></tbody>
       </table>
     </div>
   </section>
 
-  <!-- TAB 2: REMARK & STATUS CHECK -->
-  <section id="statusTab" class="panel">
-    <div class="card" style="margin-bottom:16px;">
-      <h3>Vehicle Certification Live Status Lookup</h3>
-      <p class="meta">Vehicle Number, IMEI, ICCID, ya Serial No. daalein aur current certification stage/remark check karein.</p>
-      <div class="lookup-box">
-        <input id="statusQuery" class="lookup-input" placeholder="e.g. HR55BE0992 or 868329087710269" />
-        <button id="statusSearchBtn" type="button">Check Status</button>
-        <button id="copyStatusBtn" class="secondary" type="button">Copy Summary</button>
+  <!-- SPECIAL SHEET VIEW (All Tabs & RJ RTO Analysis) -->
+  <section id="page-sheet" class="panel">
+    <div id="rjAnalysisBox" class="card" style="margin-bottom:14px;display:none;">
+      <h3 style="margin-top:0;">RJ RTO Deep Analysis</h3>
+      <div class="kpis" id="rjKpis"></div>
+      <div class="grid">
+        <div class="card"><canvas id="rjRemarkChart"></canvas></div>
+        <div class="card"><canvas id="rjTeammateChart"></canvas></div>
       </div>
-      <div id="statusSummary" class="meta">Enter a vehicle number or IMEI to inspect status.</div>
     </div>
-
-    <div id="statusCards" class="result-grid" style="margin-bottom:16px;"></div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Vehicle</th><th>Stage</th><th>Remark</th><th>Project</th>
-            <th>Date</th><th>R.Date</th><th>Time</th><th>IMEI</th><th>ICCID</th><th>Teammate</th>
-          </tr>
-        </thead>
-        <tbody id="statusTbody"></tbody>
-      </table>
-    </div>
+    <div class="table-wrap"><table><thead id="sheetThead"></thead><tbody id="sheetTbody"></tbody></table></div>
   </section>
 
   <script>
     const APPS_SCRIPT_JSON_URL = "https://script.google.com/a/macros/wheelseye.com/s/AKfycbzUFshrq3TMXVUXd_1rE8i0dCjMB-zQ3_ZqHg0Id2QObg4ZhPd1UyRJiAt6emuclajklA/exec"; // Apna Apps Script /exec URL yahan paste karein
     const LOCAL_JSON_URL = "./data/records.json";
 
-    let allRows = [];
-    let filteredRows = [];
-    let dupKeys = new Set();
-    let projectChart, remarkChart;
-    let syncTimer = null;
-    let lastStatusText = "";
+    let sheets = {}, sheetOrder = [], currentPage = "detailed", activeSheetName = "";
+    let charts = {}, syncTimer = null, lastExportRows = [];
 
-    // Tabs
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.tab).classList.add("active");
-      });
-    });
+    const str = (v) => (v === null || v === undefined ? "" : String(v).trim());
+    const pick = (r, keys) => { for (const k of keys) if (str(r[k])) return str(r[k]); return ""; };
+    const normDate = (v) => {
+      const s = str(v);
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const m = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
+    };
 
-    function stageInfo(remark) {
-      const r = String(remark || "").toLowerCase();
-      if (r.includes("certificate issued")) return { stage: "Completed", cls: "ok" };
-      if (r.includes("tagged")) return { stage: "Action Needed (Re-tag)", cls: "bad" };
-      if (r.includes("not live") || r.includes("no info")) return { stage: "Pending / Verification", cls: "warn" };
-      if (r.includes("deboarded")) return { stage: "Deboarded", cls: "bad" };
-      return { stage: "In Progress", cls: "warn" };
+    function findSheet(patterns) {
+      const name = sheetOrder.find((n) => patterns.some((p) => n.toLowerCase().includes(p)));
+      return name ? (sheets[name]?.records || []) : [];
     }
 
-    function fetchJsonp(url) {
-      return new Promise((resolve, reject) => {
-        const cbName = "ais_cb_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
-        const script = document.createElement("script");
-        const timer = setTimeout(() => { cleanup(); reject(new Error("JSONP timeout")); }, 12000);
-        function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
-        window[cbName] = (data) => { cleanup(); resolve(data); };
-        const sep = url.includes("?") ? "&" : "?";
-        script.src = `${url}${sep}callback=${cbName}&_=${Date.now()}`;
-        script.onerror = () => { cleanup(); reject(new Error("JSONP script error")); };
-        document.body.appendChild(script);
-      });
+    function allRecordsMerged() {
+      const out = [];
+      sheetOrder.forEach((name) => (sheets[name]?.records || []).forEach((r) => out.push({ _tab: name, ...r })));
+      return out;
+    }
+
+    function drawChart(key, canvasId, type, labels, data, label) {
+      charts[key]?.destroy();
+      const ctx = document.getElementById(canvasId);
+      if (!ctx) return;
+      charts[key] = new Chart(ctx, { type, data: { labels, datasets: [{ label, data }] }, options: { responsive: true } });
+    }
+
+    function countBy(rows, fn) {
+      return rows.reduce((a, r) => { const k = fn(r) || "Unknown"; a[k] = (a[k] || 0) + 1; return a; }, {});
     }
 
     async function loadData() {
-      const metaEl = document.getElementById("syncMeta");
-      metaEl.classList.remove("err");
-      metaEl.textContent = "Syncing...";
-
+      const meta = document.getElementById("syncMeta");
+      meta.classList.remove("err");
+      meta.textContent = "Syncing...";
       try {
-        let payload;
-        if (APPS_SCRIPT_JSON_URL) {
-          try {
-            const res = await fetch(`${APPS_SCRIPT_JSON_URL}${APPS_SCRIPT_JSON_URL.includes("?") ? "&" : "?"}_=${Date.now()}`, { cache: "no-store" });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            payload = await res.json();
-          } catch (_) {
-            payload = await fetchJsonp(APPS_SCRIPT_JSON_URL);
-          }
+        const url = APPS_SCRIPT_JSON_URL || LOCAL_JSON_URL;
+        const sep = url.includes("?") ? "&" : "?";
+        const res = await fetch(`${url}${sep}_=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+
+        if (payload.sheets) {
+          sheetOrder = payload.sheetOrder || Object.keys(payload.sheets);
+          sheets = payload.sheets;
         } else {
-          const res = await fetch(`${LOCAL_JSON_URL}?_=${Date.now()}`, { cache: "no-store" });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          payload = await res.json();
+          sheetOrder = ["Sheet1"];
+          sheets = { Sheet1: { headers: Object.keys((payload.records || [])[0] || {}), records: payload.records || [] } };
         }
 
-        allRows = Array.isArray(payload) ? payload : (payload.records || []);
-        computeDuplicates(allRows);
-        metaEl.textContent = `Live Records: ${allRows.length} | Sheet Sync: ${payload.updatedAt || "snapshot"} | Checked: ${new Date().toLocaleTimeString()}`;
-
-        populateFilters(allRows);
-        applyFilters();
-        runStatusLookup();
-      } catch (err) {
-        metaEl.classList.add("err");
-        metaEl.textContent = `Sync failed: ${err.message}`;
+        meta.textContent = `Tabs: ${sheetOrder.length} | Sync: ${payload.updatedAt || "snapshot"} | Checked: ${new Date().toLocaleTimeString()}`;
+        renderSheetButtons();
+        populateFilters();
+        renderCurrentView();
+      } catch (e) {
+        meta.classList.add("err");
+        meta.textContent = `Sync failed: ${e.message}`;
       }
     }
 
-    function computeDuplicates(rows) {
-      const seenImei = new Map(), seenIccid = new Map();
-      dupKeys = new Set();
-      rows.forEach((r, idx) => {
-        const imei = (r.IMEI || "").trim(), iccid = (r.ICCID || "").trim();
-        if (imei) { if (seenImei.has(imei)) { dupKeys.add(seenImei.get(imei)); dupKeys.add(idx); } else seenImei.set(imei, idx); }
-        if (iccid) { if (seenIccid.has(iccid)) { dupKeys.add(seenIccid.get(iccid)); dupKeys.add(idx); } else seenIccid.set(iccid, idx); }
-      });
+    function renderSheetButtons() {
+      const box = document.getElementById("sheetTabs");
+      box.innerHTML = sheetOrder.map((name) => {
+        const cnt = (sheets[name]?.records || []).length;
+        const act = currentPage === "sheet" && activeSheetName === name ? "active" : "";
+        return `<button data-sheet="${name}" class="${act}" type="button">${name} (${cnt})</button>`;
+      }).join("");
+      box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+        activeSheetName = b.dataset.sheet;
+        switchPage("sheet");
+      }));
     }
 
-    function populateFilters(rows) {
-      const fill = (id, key, label) => {
+    function switchPage(page) {
+      currentPage = page;
+      document.querySelectorAll("#pageNav button").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      document.getElementById(`page-${page}`).classList.add("active");
+      renderSheetButtons();
+      renderCurrentView();
+    }
+
+    function populateFilters() {
+      const base = findSheet(["detailed", "sheet1", "master"]).length ? findSheet(["detailed", "sheet1", "master"]) : allRecordsMerged();
+      const rtos = [...new Set(base.map((r) => pick(r, ["PROJECT", "RTO", "STATE"])).filter(Boolean))].sort();
+      const months = [...new Set(base.map((r) => str(r.MONTH)).filter(Boolean))].sort();
+
+      const fill = (id, vals, label) => {
         const el = document.getElementById(id);
         const cur = el.value;
-        const vals = [...new Set(rows.map(r => r[key]).filter(Boolean))].sort();
-        el.innerHTML = `<option value="">${label}</option>` + vals.map(v => `<option value="${v}">${v}</option>`).join("");
+        el.innerHTML = `<option value="">${label}</option>` + vals.map((v) => `<option>${v}</option>`).join("");
         el.value = cur;
       };
-      fill("projectFilter", "PROJECT", "All Projects");
-      fill("remarkFilter", "REMARK", "All Remarks");
-      fill("monthFilter", "MONTH", "All Months");
+      fill("rtoSelect", rtos, "All RTOs");
+      fill("todayRto", rtos, "All RTOs");
+      fill("monthSelect", months, "All Months");
+
+      const todayEl = document.getElementById("todayDate");
+      if (!todayEl.value) todayEl.value = new Date().toISOString().slice(0, 10);
     }
 
-    function countBy(rows, key) {
-      return rows.reduce((acc, r) => { const k = r[key] || "Unknown"; acc[k] = (acc[k] || 0) + 1; return acc; }, {});
-    }
+    function renderDetailed() {
+      const src = findSheet(["detailed"]) .length ? findSheet(["detailed"]) : (sheets.Sheet1?.records || allRecordsMerged());
+      const rto = document.getElementById("rtoSelect").value;
+      const month = document.getElementById("monthSelect").value;
+      const q = str(document.getElementById("searchInput").value).toLowerCase();
 
-    function renderOverview(rows) {
-      const issued = rows.filter(r => r.REMARK === "Certificate Issued").length;
-      const notLive = rows.filter(r => ["Vehicle Not Live", "No Info"].includes(r.REMARK)).length;
-      const tagged = rows.filter(r => (r.REMARK || "").includes("Tagged")).length;
-      const dupsInView = rows.filter(r => dupKeys.has(r._idx)).length;
+      const rows = src.filter((r) =>
+        (!rto || pick(r, ["PROJECT", "RTO"]) === rto) &&
+        (!month || str(r.MONTH) === month) &&
+        (!q || Object.values(r).some((v) => str(v).toLowerCase().includes(q)))
+      );
+      lastExportRows = rows;
 
-      document.getElementById("kpis").innerHTML = `
-        <div class="card"><span>Filtered Records</span><b>${rows.length}</b></div>
+      const issued = rows.filter((r) => /certificate issued/i.test(str(r.REMARK))).length;
+      const pending = rows.filter((r) => /not live|no info|pending/i.test(str(r.REMARK))).length;
+      const tagged = rows.filter((r) => /tagged/i.test(str(r.REMARK))).length;
+
+      document.getElementById("detailedKpis").innerHTML = `
+        <div class="card"><span>Total Records</span><b>${rows.length}</b></div>
         <div class="card"><span>Certificate Issued</span><b>${issued}</b></div>
-        <div class="card"><span>Not Live / No Info</span><b>${notLive}</b></div>
+        <div class="card"><span>Pending / Not Live</span><b>${pending}</b></div>
         <div class="card"><span>Tagged / Franchise</span><b>${tagged}</b></div>
-        <div class="card"><span>Duplicate IMEI/ICCID</span><b>${dupsInView}</b></div>
       `;
 
-      const pCounts = countBy(rows, "PROJECT");
-      const rCounts = countBy(rows, "REMARK");
-      projectChart?.destroy();
-      remarkChart?.destroy();
-      projectChart = new Chart(document.getElementById("projectChart"), {
-        type: "bar",
-        data: { labels: Object.keys(pCounts), datasets: [{ label: "Records by RTO Project", data: Object.values(pCounts) }] }
-      });
-      remarkChart = new Chart(document.getElementById("remarkChart"), {
-        type: "doughnut",
-        data: { labels: Object.keys(rCounts), datasets: [{ label: "By Remark", data: Object.values(rCounts) }] }
+      const remC = countBy(rows, (r) => str(r.REMARK));
+      const monC = countBy(rows, (r) => str(r.MONTH));
+      drawChart("rem", "remarkChart", "doughnut", Object.keys(remC), Object.values(remC), "By Remark");
+      drawChart("mon", "monthChart", "bar", Object.keys(monC), Object.values(monC), "By Month");
+
+      const cols = Object.keys(rows[0] || {}).slice(0, 12);
+      document.getElementById("mainThead").innerHTML = `<tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr>`;
+      document.getElementById("mainTbody").innerHTML = rows.slice(0, 300).map((r) => `<tr>${cols.map((c) => `<td>${str(r[c])}</td>`).join("")}</tr>`).join("");
+    }
+
+    function renderToday() {
+      const todayRows = findSheet(["today"]);
+      const source = todayRows.length ? todayRows : (sheets.Sheet1?.records || allRecordsMerged());
+      const targetDate = document.getElementById("todayDate").value;
+      const rto = document.getElementById("todayRto").value;
+
+      const rows = source.filter((r) => {
+        const d = normDate(pick(r, ["R_DATE", "DATE", "TIMESTAMP"]));
+        const matchesDate = todayRows.length ? (!targetDate || d === targetDate) : (!targetDate || d === targetDate);
+        return matchesDate && (!rto || pick(r, ["PROJECT", "RTO"]) === rto);
       });
 
-      document.getElementById("tbody").innerHTML = rows.slice(0, 500).map(r => `
-        <tr class="${dupKeys.has(r._idx) ? "dup" : ""}">
-          <td>${r.DATE || ""}</td><td>${r.PROJECT || ""}</td><td>${r.REMARK || ""}</td>
-          <td>${r.VEHICLE_NUMBER || ""}</td><td>${r.IMEI || ""}</td><td>${r.SERIAL_NO || ""}</td>
-          <td>${r.ICCID || ""}</td><td>${r.DEVICE || ""}</td><td>${r.TEAMMATE || ""}</td><td>${r.MONTH || ""}</td>
+      const byTeammate = {};
+      rows.forEach((r) => {
+        const tm = pick(r, ["TEAMMATE", "USER", "ISSUED_BY"]) || "Unassigned";
+        byTeammate[tm] = byTeammate[tm] || { issued: 0, total: 0 };
+        byTeammate[tm].total += 1;
+        if (/certificate issued/i.test(str(r.REMARK)) || todayRows.length) byTeammate[tm].issued += 1;
+      });
+
+      const leader = Object.entries(byTeammate).sort((a, b) => b[1].issued - a[1].issued);
+      const issuedSum = leader.reduce((s, [, v]) => s + v.issued, 0);
+
+      document.getElementById("todayKpis").innerHTML = `
+        <div class="card"><span>Selected Date</span><b>${targetDate || "All"}</b></div>
+        <div class="card"><span>Certificates Issued</span><b>${issuedSum}</b></div>
+        <div class="card"><span>Active Teammates</span><b>${leader.length}</b></div>
+      `;
+
+      drawChart("tm", "teammateChart", "bar", leader.map(([k]) => k), leader.map(([, v]) => v.issued), "Certificates Issued");
+      document.getElementById("leaderTbody").innerHTML = leader.map(([tm, v]) => `<tr><td>${tm}</td><td><b>${v.issued}</b></td><td>${v.total}</td></tr>`).join("");
+    }
+
+    function renderCertLog() {
+      const certTab = findSheet(["certificate", "cert"]);
+      const rowsSource = certTab.length
+        ? certTab
+        : (sheets.Sheet1?.records || allRecordsMerged()).filter((r) => /certificate issued/i.test(str(r.REMARK)));
+
+      const q = str(document.getElementById("certSearch").value).toLowerCase();
+      const dFilter = document.getElementById("certDate").value;
+
+      const rows = rowsSource.filter((r) => {
+        const d = normDate(pick(r, ["R_DATE", "DATE", "TIMESTAMP"]));
+        return (!dFilter || d === dFilter) && (!q || Object.values(r).some((v) => str(v).toLowerCase().includes(q)));
+      });
+      lastExportRows = rows;
+
+      document.getElementById("certTbody").innerHTML = rows.slice(0, 400).map((r) => `
+        <tr>
+          <td>${pick(r, ["VEHICLE_NUMBER", "VEHICLE"])}</td>
+          <td>${normDate(pick(r, ["R_DATE", "DATE"]))}</td>
+          <td>${pick(r, ["TIME", "TIMESTAMP"])}</td>
+          <td>${pick(r, ["TEAMMATE", "ISSUED_BY"])}</td>
+          <td>${pick(r, ["PROJECT", "RTO"])}</td>
+          <td>${str(r.IMEI)}</td>
         </tr>
       `).join("");
     }
 
-    function applyFilters() {
-      const q = document.getElementById("search").value.trim().toLowerCase();
-      const p = document.getElementById("projectFilter").value;
-      const rem = document.getElementById("remarkFilter").value;
-      const m = document.getElementById("monthFilter").value;
-      const dupOnly = document.getElementById("dupOnly").checked;
+    function renderSheetView() {
+      const entry = sheets[activeSheetName] || { headers: [], records: [] };
+      const rows = entry.records || [];
+      lastExportRows = rows;
 
-      filteredRows = allRows.map((r, _idx) => ({ ...r, _idx })).filter(r =>
-        (!p || r.PROJECT === p) && (!rem || r.REMARK === rem) && (!m || r.MONTH === m) &&
-        (!dupOnly || dupKeys.has(r._idx)) &&
-        (!q || Object.values(r).some(v => String(v || "").toLowerCase().includes(q)))
-      );
-      renderOverview(filteredRows);
-    }
+      const isRj = /rj/i.test(activeSheetName);
+      const rjBox = document.getElementById("rjAnalysisBox");
+      let rjRows = rows;
+      if (!isRj) {
+        rjRows = allRecordsMerged().filter((r) => /rj/i.test(pick(r, ["PROJECT", "RTO", "STATE"])));
+      }
+      rjBox.style.display = (isRj || activeSheetName === "Sheet1") && rjRows.length ? "block" : "none";
 
-    function runStatusLookup() {
-      const q = document.getElementById("statusQuery").value.trim().toLowerCase();
-      const cardsEl = document.getElementById("statusCards");
-      const tbodyEl = document.getElementById("statusTbody");
-      const sumEl = document.getElementById("statusSummary");
-
-      if (!q) {
-        cardsEl.innerHTML = "";
-        tbodyEl.innerHTML = "";
-        sumEl.textContent = "Enter a vehicle number or IMEI to inspect status.";
-        lastStatusText = "";
-        return;
+      if (rjBox.style.display === "block") {
+        const issued = rjRows.filter((r) => /certificate issued/i.test(str(r.REMARK))).length;
+        const dups = rjRows.length - new Set(rjRows.map((r) => str(r.IMEI)).filter(Boolean)).size;
+        document.getElementById("rjKpis").innerHTML = `
+          <div class="card"><span>RJ Total</span><b>${rjRows.length}</b></div>
+          <div class="card"><span>RJ Issued</span><b>${issued}</b></div>
+          <div class="card"><span>IMEI Duplicates</span><b>${Math.max(0, dups)}</b></div>
+        `;
+        const remC = countBy(rjRows, (r) => str(r.REMARK));
+        const tmC = countBy(rjRows, (r) => str(r.TEAMMATE));
+        drawChart("rjr", "rjRemarkChart", "doughnut", Object.keys(remC), Object.values(remC), "RJ Remarks");
+        drawChart("rjt", "rjTeammateChart", "bar", Object.keys(tmC), Object.values(tmC), "RJ By Teammate");
       }
 
-      const matches = allRows.filter(r =>
-        [r.VEHICLE_NUMBER, r.IMEI, r.ICCID, r.SERIAL_NO].some(v => String(v || "").toLowerCase().includes(q))
-      );
+      const cols = entry.headers?.length ? entry.headers : Object.keys(rows[0] || {});
+      document.getElementById("sheetThead").innerHTML = `<tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr>`;
+      document.getElementById("sheetTbody").innerHTML = rows.slice(0, 400).map((r) => `<tr>${cols.map((c) => `<td>${str(r[c])}</td>`).join("")}</tr>`).join("");
+    }
 
-      sumEl.textContent = `Matches found: ${matches.length}`;
-      cardsEl.innerHTML = matches.slice(0, 6).map(r => {
-        const st = stageInfo(r.REMARK);
-        return `
-          <div class="card">
-            <div style="display:flex;justify-content:space-between;gap:8px;">
-              <b>${r.VEHICLE_NUMBER || "N/A"}</b>
-              <span class="badge ${st.cls}">${st.stage}</span>
-            </div>
-            <div class="meta" style="margin-top:8px;">
-              Remark: <b>${r.REMARK || "Unknown"}</b><br/>
-              Project: ${r.PROJECT || "-"} | Date: ${r.DATE || "-"}<br/>
-              IMEI: ${r.IMEI || "-"} | Teammate: ${r.TEAMMATE || "-"}
-            </div>
-          </div>
-        `;
-      }).join("");
-
-      tbodyEl.innerHTML = matches.map(r => {
-        const st = stageInfo(r.REMARK);
-        return `
-          <tr>
-            <td>${r.VEHICLE_NUMBER || ""}</td>
-            <td><span class="badge ${st.cls}">${st.stage}</span></td>
-            <td>${r.REMARK || ""}</td><td>${r.PROJECT || ""}</td>
-            <td>${r.DATE || ""}</td><td>${r.R_DATE || ""}</td><td>${r.TIME || ""}</td>
-            <td>${r.IMEI || ""}</td><td>${r.ICCID || ""}</td><td>${r.TEAMMATE || ""}</td>
-          </tr>
-        `;
-      }).join("");
-
-      lastStatusText = matches.map(r =>
-        `${r.VEHICLE_NUMBER} | ${stageInfo(r.REMARK).stage} | ${r.REMARK} | ${r.PROJECT} | IMEI: ${r.IMEI}`
-      ).join("\n");
+    function renderCurrentView() {
+      if (currentPage === "detailed") renderDetailed();
+      else if (currentPage === "today") renderToday();
+      else if (currentPage === "cert") renderCertLog();
+      else renderSheetView();
     }
 
     function exportCsv() {
-      const cols = ["DATE","PROJECT","REMARK","VEHICLE_NUMBER","IMEI","SERIAL_NO","ICCID","DEVICE","TEAMMATE","MONTH"];
-      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const lines = [cols.join(","), ...filteredRows.map(r => cols.map(c => esc(r[c])).join(","))];
-      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      if (!lastExportRows.length) return;
+      const cols = Object.keys(lastExportRows[0]).filter((k) => !k.startsWith("_"));
+      const esc = (v) => `"${str(v).replace(/"/g, '""')}"`;
+      const csv = [cols.join(","), ...lastExportRows.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n");
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "ais_master_filtered.csv";
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `${currentPage}_${activeSheetName || "export"}.csv`;
       a.click();
     }
 
-    function resetAutoSync() {
+    function resetTimer() {
       clearInterval(syncTimer);
-      if (document.getElementById("liveSyncToggle").checked) {
-        syncTimer = setInterval(loadData, 30000);
-      }
+      if (document.getElementById("autoSync").checked) syncTimer = setInterval(loadData, 30000);
     }
 
-    ["search", "projectFilter", "remarkFilter", "monthFilter", "dupOnly"].forEach(id =>
-      document.getElementById(id).addEventListener("input", applyFilters)
+    document.querySelectorAll("#pageNav button").forEach((b) => b.addEventListener("click", () => switchPage(b.dataset.page)));
+    ["rtoSelect", "monthSelect", "searchInput", "todayDate", "todayRto", "certSearch", "certDate"].forEach((id) =>
+      document.getElementById(id).addEventListener("input", renderCurrentView)
     );
-    document.getElementById("statusQuery").addEventListener("input", runStatusLookup);
-    document.getElementById("statusSearchBtn").addEventListener("click", runStatusLookup);
-    document.getElementById("copyStatusBtn").addEventListener("click", () => {
-      if (lastStatusText) navigator.clipboard?.writeText(lastStatusText);
-    });
-    document.getElementById("refreshBtn").addEventListener("click", loadData);
-    document.getElementById("exportBtn").addEventListener("click", exportCsv);
-    document.getElementById("liveSyncToggle").addEventListener("change", resetAutoSync);
+    document.getElementById("syncBtn").addEventListener("click", loadData);
+    document.getElementById("csvBtn").addEventListener("click", exportCsv);
+    document.getElementById("autoSync").addEventListener("change", resetTimer);
 
-    resetAutoSync();
+    resetTimer();
     loadData();
   </script>
 </body>
