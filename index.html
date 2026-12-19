@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIS Master Visibility Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; background: #0b1220; color: #e2e8f0; }
+    .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: #162033; padding: 14px 16px; border-radius: 10px; border: 1px solid #263552; }
+    .card b { font-size: 22px; display: block; margin-top: 6px; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    input, select, button { padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #162033; color: #fff; }
+    button { cursor: pointer; background: #2563eb; border-color: #2563eb; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid #263552; }
+    table { width: 100%; border-collapse: collapse; background: #162033; font-size: 13px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #263552; text-align: left; white-space: nowrap; }
+    .meta { color: #94a3b8; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h2>AIS Master Visibility — Live Dashboard</h2>
+    <div class="meta" id="syncMeta">Loading...</div>
+  </div>
+
+  <div class="controls">
+    <input id="search" placeholder="Search Vehicle / IMEI / Teammate..." />
+    <select id="projectFilter"><option value="">All Projects</option></select>
+    <select id="remarkFilter"><option value="">All Remarks</option></select>
+    <select id="monthFilter"><option value="">All Months</option></select>
+    <button id="refreshBtn" type="button">Reload Data</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid">
+    <div class="card"><canvas id="projectChart"></canvas></div>
+    <div class="card"><canvas id="remarkChart"></canvas></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th><th>Project</th><th>Remark</th><th>Vehicle</th>
+          <th>IMEI</th><th>Serial</th><th>Device</th><th>Teammate</th><th>Month</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    // Optional: Apps Script Web App URL daalein to browser se direct live fetch ho sake
+    const APPS_SCRIPT_JSON_URL = "https://script.google.com/a/macros/wheelseye.com/s/AKfycbw_XzXrepy5vx-Cx1-WottfUzM9-spWSrPg5dBo8CtOAw__1bm_oqngmmlxnSM_x3yX/exec";
+    const LOCAL_JSON_URL = "./data/records.json";
+
+    let allRows = [];
+    let projectChart, remarkChart;
+
+    async function loadData() {
+      const endpoint = APPS_SCRIPT_JSON_URL || LOCAL_JSON_URL;
+      const res = await fetch(endpoint, { cache: "no-store" });
+      const payload = await res.json();
+      allRows = Array.isArray(payload) ? payload : (payload.records || []);
+      document.getElementById("syncMeta").textContent =
+        `Records: ${allRows.length} | Updated: ${payload.updatedAt || "repo snapshot"}`;
+
+      populateFilters(allRows);
+      applyFilters();
+    }
+
+    function populateFilters(rows) {
+      const fill = (id, key, label) => {
+        const el = document.getElementById(id);
+        const current = el.value;
+        const vals = [...new Set(rows.map(r => r[key]).filter(Boolean))].sort();
+        el.innerHTML = `<option value="">${label}</option>` + vals.map(v => `<option value="${v}">${v}</option>`).join("");
+        el.value = current;
+      };
+      fill("projectFilter", "PROJECT", "All Projects");
+      fill("remarkFilter", "REMARK", "All Remarks");
+      fill("monthFilter", "MONTH", "All Months");
+    }
+
+    function countBy(rows, key) {
+      return rows.reduce((acc, r) => {
+        const k = r[key] || "Unknown";
+        acc[k] = (acc[k] || 0) + 1;
+        return acc;
+      }, {});
+    }
+
+    function render(rows) {
+      const issued = rows.filter(r => r.REMARK === "Certificate Issued").length;
+      const notLive = rows.filter(r => ["Vehicle Not Live", "No Info"].includes(r.REMARK)).length;
+      const tagged = rows.filter(r => (r.REMARK || "").includes("Tagged")).length;
+
+      document.getElementById("kpis").innerHTML = `
+        <div class="card"><span>Filtered Records</span><b>${rows.length}</b></div>
+        <div class="card"><span>Certificate Issued</span><b>${issued}</b></div>
+        <div class="card"><span>Not Live / No Info</span><b>${notLive}</b></div>
+        <div class="card"><span>Tagged / Franchise</span><b>${tagged}</b></div>
+      `;
+
+      const pCounts = countBy(rows, "PROJECT");
+      const rCounts = countBy(rows, "REMARK");
+
+      projectChart?.destroy();
+      remarkChart?.destroy();
+
+      projectChart = new Chart(document.getElementById("projectChart"), {
+        type: "bar",
+        data: { labels: Object.keys(pCounts), datasets: [{ label: "Records by RTO Project", data: Object.values(pCounts) }] }
+      });
+
+      remarkChart = new Chart(document.getElementById("remarkChart"), {
+        type: "doughnut",
+        data: { labels: Object.keys(rCounts), datasets: [{ label: "By Remark", data: Object.values(rCounts) }] }
+      });
+
+      document.getElementById("tbody").innerHTML = rows.slice(0, 300).map(r => `
+        <tr>
+          <td>${r.DATE || ""}</td>
+          <td>${r.PROJECT || ""}</td>
+          <td>${r.REMARK || ""}</td>
+          <td>${r.VEHICLE_NUMBER || ""}</td>
+          <td>${r.IMEI || ""}</td>
+          <td>${r.SERIAL_NO || ""}</td>
+          <td>${r.DEVICE || ""}</td>
+          <td>${r.TEAMMATE || ""}</td>
+          <td>${r.MONTH || ""}</td>
+        </tr>
+      `).join("");
+    }
+
+    function applyFilters() {
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const p = document.getElementById("projectFilter").value;
+      const rem = document.getElementById("remarkFilter").value;
+      const m = document.getElementById("monthFilter").value;
+
+      const filtered = allRows.filter(r =>
+        (!p || r.PROJECT === p) &&
+        (!rem || r.REMARK === rem) &&
+        (!m || r.MONTH === m) &&
+        (!q || Object.values(r).some(v => String(v || "").toLowerCase().includes(q)))
+      );
+      render(filtered);
+    }
+
+    ["search", "projectFilter", "remarkFilter", "monthFilter"].forEach(id =>
+      document.getElementById(id).addEventListener("input", applyFilters)
+    );
+    document.getElementById("refreshBtn").addEventListener("click", loadData);
+    loadData();
+  </script>
+</body>
+</html>

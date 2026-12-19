@@ -1,0 +1,33 @@
+name: Sync AIS Master Data
+
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Fetch JSON from Apps Script
+        env:
+          FEED_URL: ${{ secrets.APPS_SCRIPT_URL }}
+        run: |
+          mkdir -p data
+          curl -fsSL "$FEED_URL" -o data/records.json
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/records.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: sync AIS master records"
+            git push
+          fi
