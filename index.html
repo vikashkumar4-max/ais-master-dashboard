@@ -3,164 +3,171 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AIS Master Visibility — Obsidian &amp; Champagne Ledger</title>
+  <title>AIS Master Visibility — Executive Operations Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --obsidian: #0f1419;
-      --obsidian-2: #161d24;
-      --obsidian-line: rgba(214, 185, 122, 0.18);
-      --parchment: #f4efe6;
+      --obsidian: #0e141b;
+      --obsidian-2: #16202b;
+      --rail-line: rgba(224, 194, 126, 0.18);
+      --canvas: #f3eee4;
       --paper: #fcfaf5;
-      --paper-2: #ede6d8;
-      --ink: #151c22;
-      --muted: #5d6770;
-      --brass: #b89246;
-      --brass-bright: #dfc07d;
-      --brass-soft: rgba(184, 146, 70, 0.14);
-      --line: #d8cebc;
-      --ok-bg: #e3f2e8; --ok-fg: #14532d;
-      --warn-bg: #fbf0d9; --warn-fg: #854d0e;
-      --bad-bg: #fbe4e4; --bad-fg: #881337;
+      --paper-2: #ece4d5;
+      --ink: #141c24;
+      --muted: #5c6773;
+      --brass: #b48c3e;
+      --brass-hi: #e2c37d;
+      --brass-soft: rgba(180, 140, 62, 0.14);
+      --line: #d6cbb8;
+      --ok-bg: #e2f2e8; --ok-fg: #14532d;
+      --warn-bg: #fbf0d5; --warn-fg: #854d0e;
+      --bad-bg: #fbe3e3; --bad-fg: #881337;
     }
 
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-      background: var(--parchment);
+      background: var(--canvas);
       color: var(--ink);
       min-height: 100vh;
     }
     .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; }
 
-    /* Split Dossier Shell */
-    .shell { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+    .shell { display: grid; grid-template-columns: 270px 1fr; min-height: 100vh; }
 
-    /* Left Obsidian Rail */
+    /* Left Rail */
     .rail {
       background: linear-gradient(180deg, var(--obsidian) 0%, var(--obsidian-2) 100%);
-      color: #efe9dc;
+      color: #f4efe6;
       padding: 24px 18px;
-      border-right: 1px solid var(--obsidian-line);
+      border-right: 1px solid var(--rail-line);
       position: sticky; top: 0; height: 100vh; overflow-y: auto;
       display: flex; flex-direction: column; gap: 20px;
     }
-    .brand-tag { font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--brass-bright); font-weight: 700; }
-    .brand-title { font-family: "Cormorant Garamond", Georgia, serif; font-size: 28px; line-height: 1.02; margin: 6px 0 0; font-weight: 700; }
+    .eyebrow { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--brass-hi); font-weight: 700; }
+    .brand { font-family: "Cormorant Garamond", Georgia, serif; font-size: 29px; line-height: 1.02; margin: 6px 0 0; font-weight: 700; }
+    .rail-label { font-size: 10.5px; letter-spacing: 0.15em; text-transform: uppercase; color: #9aa7b4; font-weight: 700; margin-bottom: 8px; }
 
-    .rail-section-label { font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: #9aa6b2; margin-bottom: 8px; font-weight: 700; }
-    .nav-stack { display: flex; flex-direction: column; gap: 6px; }
+    .nav-list { display: flex; flex-direction: column; gap: 6px; }
     .nav-btn {
       width: 100%; text-align: left; padding: 10px 12px; border-radius: 9px;
-      border: 1px solid transparent; background: transparent; color: #d8dee4;
+      border: 1px solid transparent; background: transparent; color: #d5dde5;
       font-size: 13px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
     }
-    .nav-btn:hover { background: rgba(255,255,255,0.05); color: #fff; }
-    .nav-btn.active { background: rgba(223, 192, 125, 0.14); border-color: rgba(223, 192, 125, 0.45); color: var(--brass-bright); }
+    .nav-btn:hover { background: rgba(255,255,255,0.06); color: #fff; }
+    .nav-btn.active { background: rgba(226,195,125,0.16); border-color: rgba(226,195,125,0.48); color: var(--brass-hi); }
 
-    .tab-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tab-pill {
-      padding: 5px 9px; border-radius: 7px; font-size: 11.5px; font-weight: 600;
-      border: 1px solid var(--obsidian-line); background: rgba(255,255,255,0.03); color: #c8d0d8; cursor: pointer;
+    .health-card {
+      border: 1px solid var(--rail-line); border-radius: 10px; padding: 12px;
+      background: rgba(255,255,255,0.03); font-size: 12px; color: #cfd7df;
     }
-    .tab-pill.active { background: var(--brass-bright); color: var(--obsidian); border-color: var(--brass-bright); }
-
-    .health-box {
-      border: 1px solid var(--obsidian-line); border-radius: 10px; padding: 12px;
-      background: rgba(255,255,255,0.03); font-size: 12px; color: #cbd3db;
-    }
-    .health-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed rgba(255,255,255,0.09); }
+    .health-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,0.09); }
     .health-row:last-child { border-bottom: none; }
 
-    /* Right Parchment Main */
-    .main { padding: 24px 28px 56px; max-width: 1440px; width: 100%; }
+    /* Main Content */
+    .main { padding: 24px 28px 56px; max-width: 1460px; width: 100%; }
     .topbar {
       display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;
       padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 20px;
     }
-    .page-title { font-family: "Cormorant Garamond", Georgia, serif; font-size: 36px; margin: 0; line-height: 1; font-weight: 700; }
-    .sync-status { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; text-align: right; }
-    .sync-status.err { color: var(--bad-fg); font-weight: 700; }
+    .title { font-family: "Cormorant Garamond", Georgia, serif; font-size: 36px; margin: 0; line-height: 1; font-weight: 700; }
+    .sync-meta { font-size: 12.5px; color: var(--muted); text-align: right; margin-bottom: 8px; }
+    .sync-meta.err { color: var(--bad-fg); font-weight: 700; }
 
-    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     button, select, input {
       font-family: inherit; font-size: 13px; border-radius: 9px;
       border: 1px solid var(--line); background: var(--paper); color: var(--ink); padding: 9px 12px;
     }
     button { font-weight: 600; cursor: pointer; }
     button:hover { border-color: var(--brass); }
-    button.primary { background: var(--obsidian); color: #f6f1e7; border-color: var(--obsidian); }
+    button.dark { background: var(--obsidian); color: #f6f1e7; border-color: var(--obsidian); }
     button.brass { background: var(--brass); color: #fff; border-color: var(--brass); }
-    .toggle-chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); cursor: pointer; }
-    .toggle-chk input { padding: 0; margin: 0; accent-color: var(--brass); }
+    .pill-chk {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted);
+      padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); cursor: pointer;
+    }
+    .pill-chk input { padding: 0; margin: 0; accent-color: var(--brass); }
 
-    /* Filter Strip */
-    .filter-strip { display: grid; grid-template-columns: 200px 160px 160px 1fr; gap: 10px; margin-bottom: 18px; }
-    @media (max-width: 900px) { .filter-strip { grid-template-columns: 1fr 1fr; } }
-
-    /* Strip KPIs */
-    .kpi-strip {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    /* KPI Strip */
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
       border: 1px solid var(--line); border-radius: 12px; background: var(--paper); overflow: hidden; margin-bottom: 20px;
     }
-    .kpi-cell { padding: 14px 16px; border-right: 1px solid var(--line); }
-    .kpi-cell:last-child { border-right: none; }
-    .kpi-cell span { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); font-weight: 700; }
-    .kpi-cell b { display: block; margin-top: 6px; font-family: "Cormorant Garamond", Georgia, serif; font-size: 32px; line-height: 1; }
+    .kpi { padding: 14px 16px; border-right: 1px solid var(--line); }
+    .kpi:last-child { border-right: none; }
+    .kpi span { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); font-weight: 700; }
+    .kpi b { display: block; margin-top: 6px; font-family: "Cormorant Garamond", Georgia, serif; font-size: 32px; line-height: 1; }
 
-    /* Ledger Cards & Grids */
-    .ledger-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; margin-bottom: 20px; }
-    @media (max-width: 1080px) { .ledger-grid { grid-template-columns: 1fr; } }
-    .panel-card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
-    .panel-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 12px; }
-    .panel-head h3 { margin: 0; font-family: "Cormorant Garamond", Georgia, serif; font-size: 23px; font-weight: 700; }
-    .panel-head small { color: var(--muted); font-size: 12px; }
+    /* Filter Grids */
+    .filters-9 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px; background: var(--paper); border: 1px solid var(--line);
+      border-radius: 12px; padding: 12px; margin-bottom: 16px;
+    }
+    .filters-9 label { display: flex; flex-direction: column; gap: 4px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .filter-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 
-    /* Funnel Table */
-    .funnel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
-    .funnel-box { background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--obsidian); border-radius: 12px; padding: 14px; }
-    .funnel-box.brass-top { border-top-color: var(--brass); }
-    .funnel-box h4 { margin: 0 0 10px; font-family: "Cormorant Garamond", Georgia, serif; font-size: 20px; }
-    .funnel-row { display: flex; justify-content: space-between; font-size: 12.5px; padding: 5px 0; border-bottom: 1px solid #ece5d7; }
-    .funnel-row.total { font-weight: 700; border-top: 1px solid var(--line); border-bottom: none; margin-top: 4px; padding-top: 7px; }
+    /* Cards & Grids */
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; }
+    .card-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 12px; }
+    .card-head h3 { margin: 0; font-family: "Cormorant Garamond", Georgia, serif; font-size: 24px; font-weight: 700; }
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; margin-bottom: 18px; }
+    @media (max-width: 1060px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .funnel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .funnel { background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--obsidian); border-radius: 12px; padding: 14px; }
+    .funnel.gold { border-top-color: var(--brass); }
+    .funnel h4 { margin: 0 0 10px; font-family: "Cormorant Garamond", Georgia, serif; font-size: 20px; }
+    .f-row { display: flex; justify-content: space-between; font-size: 12.5px; padding: 5px 0; border-bottom: 1px solid #ece4d5; }
+    .f-row.tot { font-weight: 700; border-top: 1px solid var(--line); border-bottom: none; margin-top: 4px; padding-top: 7px; }
+
+    /* Today Project Cert Strip */
+    .proj-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .proj-card {
+      background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--brass);
+      border-radius: 10px; padding: 12px 14px; cursor: pointer;
+    }
+    .proj-card.active { background: var(--brass-soft); border-color: var(--brass); }
+    .proj-card b { font-size: 14px; display: block; margin-bottom: 6px; }
+    .proj-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
 
     /* Tables */
-    .table-box { border: 1px solid var(--line); border-radius: 12px; background: var(--paper); overflow: auto; max-height: 520px; }
+    .table-wrap { border: 1px solid var(--line); border-radius: 12px; background: var(--paper); overflow: auto; max-height: 540px; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     thead th {
       position: sticky; top: 0; z-index: 2; background: var(--obsidian); color: #f4efe6;
       padding: 10px 12px; text-align: left; white-space: nowrap; border-bottom: 2px solid var(--brass); font-weight: 600;
     }
-    tbody td { padding: 8px 12px; border-bottom: 1px solid #ebe4d5; white-space: nowrap; }
+    tbody td { padding: 8px 12px; border-bottom: 1px solid #ebe3d3; white-space: nowrap; }
     tbody tr:nth-child(even) { background: #f8f4eb; }
     tbody tr:hover { background: var(--brass-soft); cursor: pointer; }
 
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .ok { background: var(--ok-bg); color: var(--ok-fg); }
     .warn { background: var(--warn-bg); color: var(--warn-fg); }
     .bad { background: var(--bad-bg); color: var(--bad-fg); }
 
-    .view { display: none; }
-    .view.active { display: block; }
+    .page { display: none; }
+    .page.active { display: block; }
 
-    /* Dossier Slide-Over Drawer */
-    .drawer-backdrop { position: fixed; inset: 0; background: rgba(15,20,25,0.52); display: none; justify-content: flex-end; z-index: 60; }
-    .drawer-backdrop.open { display: flex; }
-    .drawer { width: min(460px, 100%); background: var(--paper); height: 100%; padding: 24px; overflow-y: auto; border-left: 3px solid var(--brass); }
-    .drawer h2 { margin: 0 0 4px; font-family: "Cormorant Garamond", Georgia, serif; font-size: 30px; }
-    .kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 10px; font-size: 13px; margin: 16px 0; }
+    /* Remark Check Page Cards */
+    .result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .result-card { background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--brass); border-radius: 10px; padding: 14px; }
+
+    /* Drawer */
+    .drawer-bg { position: fixed; inset: 0; background: rgba(14,20,27,0.52); display: none; justify-content: flex-end; z-index: 60; }
+    .drawer-bg.open { display: flex; }
+    .drawer { width: min(450px, 100%); background: var(--paper); height: 100%; padding: 24px; overflow-y: auto; border-left: 3px solid var(--brass); }
+    .drawer h2 { margin: 8px 0 6px; font-family: "Cormorant Garamond", Georgia, serif; font-size: 32px; }
+    .kv { display: grid; grid-template-columns: 120px 1fr; gap: 8px 10px; font-size: 13px; margin: 16px 0; }
     .kv span { color: var(--muted); font-weight: 600; }
 
-    /* Lookup Modal */
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,20,25,0.58); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 70; }
-    .modal-backdrop.open { display: flex; }
-    .modal { width: min(920px, 100%); max-height: 86vh; overflow: auto; background: var(--paper); border-top: 4px solid var(--brass); border-radius: 14px; padding: 22px; }
-
-    @media (max-width: 900px) {
+    @media (max-width: 920px) {
       .shell { grid-template-columns: 1fr; }
       .rail { position: static; height: auto; }
     }
@@ -168,179 +175,217 @@
 </head>
 <body>
   <div class="shell">
-    <!-- Left Obsidian Dossier Rail -->
     <aside class="rail">
       <div>
-        <div class="brand-tag">Wheelseye • AIS Dossier</div>
-        <h2 class="brand-title">Master Ledger</h2>
+        <div class="eyebrow">Wheelseye • AIS Operations</div>
+        <h2 class="brand">Master Ledger</h2>
       </div>
 
       <div>
-        <div class="rail-section-label">Workspaces</div>
-        <div class="nav-stack" id="navStack">
-          <button class="nav-btn active" data-view="rto" type="button">RTO &amp; Remark Matrix</button>
-          <button class="nav-btn" data-view="today" type="button">Today Live Desk</button>
-          <button class="nav-btn" data-view="cert" type="button">Certificate Log</button>
-          <button class="nav-btn" data-view="ledger" type="button">Full Sheet1 Ledger</button>
+        <div class="rail-label">Pages</div>
+        <div class="nav-list" id="pageNav">
+          <button class="nav-btn active" data-page="remark-check" type="button">1. Vehicle Remark Check</button>
+          <button class="nav-btn" data-page="sheet1" type="button">2. Sheet1 (All Filters)</button>
+          <button class="nav-btn" data-page="sheet6" type="button">3. Sheet6 (Project Dashboard)</button>
+          <button class="nav-btn" data-page="today" type="button">4. Today Live (IPP + Cert)</button>
         </div>
       </div>
 
-      <div>
-        <div class="rail-section-label">Sheet Tabs (Source)</div>
-        <div class="tab-pills" id="tabPills"></div>
-      </div>
-
-      <div class="health-box">
-        <div class="rail-section-label" style="margin-bottom:6px;">Sheet1 Data Health</div>
-        <div class="health-row"><span>Clean Records</span><b id="hClean">0</b></div>
-        <div class="health-row"><span>Shifted Rows Fixed</span><b id="hShifted">0</b></div>
-        <div class="health-row"><span>Missing / Dirty Teammate</span><b id="hDirtyTm">0</b></div>
-        <div class="health-row"><span>Missing IMEI / Not Live</span><b id="hNoImei">0</b></div>
+      <div class="health-card">
+        <div class="rail-label" style="margin-bottom:6px;">Sheet1 Data Health</div>
+        <div class="health-row"><span>Total Rows</span><b id="hTotal">0</b></div>
+        <div class="health-row"><span>Shifted Fixed</span><b id="hShifted">0</b></div>
+        <div class="health-row"><span>Dirty Teammate</span><b id="hDirty">0</b></div>
+        <div class="health-row"><span>Missing IMEI</span><b id="hNoImei">0</b></div>
       </div>
     </aside>
 
-    <!-- Right Parchment Workspace -->
     <main class="main">
-      <div class="topbar">
+      <header class="topbar">
         <div>
-          <div class="brand-tag" style="color:var(--brass);">Sheet1 Driven • Dynamic F:H Filter Mirror</div>
-          <h1 class="page-title" id="viewTitle">RTO &amp; Remark Matrix</h1>
+          <div class="eyebrow" style="color:var(--brass);">Executive Visibility • Single Source: Sheet1</div>
+          <h1 class="title" id="pageTitle">Vehicle Remark Check</h1>
         </div>
         <div>
-          <div class="sync-status" id="syncStatus">Initializing...</div>
-          <div class="controls">
-            <button class="brass" id="openLookupBtn" type="button">Status Check</button>
-            <label class="toggle-chk"><input type="checkbox" id="autoSync" checked /> 30s Sync</label>
-            <button class="primary" id="syncBtn" type="button">Sync Now</button>
+          <div class="sync-meta" id="syncMeta">Initializing...</div>
+          <div class="toolbar">
+            <label class="pill-chk"><input type="checkbox" id="autoSync" checked /> Auto-Sync (30s)</label>
+            <button class="dark" id="syncBtn" type="button">Sync Now</button>
             <button id="csvBtn" type="button">Export CSV</button>
           </div>
         </div>
-      </div>
+      </header>
 
-      <div class="filter-strip">
-        <select id="rtoFilter"><option value="">All RTOs (Master)</option></select>
-        <select id="monthFilter"><option value="">All Months</option></select>
-        <input type="date" id="dateFilter" />
-        <input id="searchFilter" placeholder="Search vehicle, IMEI, ICCID, serial, remark, or teammate..." />
-      </div>
+      <section class="kpis" id="globalKpis"></section>
 
-      <div class="kpi-strip" id="kpiStrip"></div>
-
-      <!-- VIEW 1: RTO & REMARK MATRIX (Mirrors DETAILED F:H + Funnel + Team) -->
-      <section id="view-rto" class="view active">
-        <div class="funnel-grid" id="funnelGrid"></div>
-
-        <div class="ledger-grid">
-          <div class="panel-card">
-            <div class="panel-head">
-              <h3>Remark Matrix (F:H Equivalent)</h3>
-              <small id="matrixSubtitle">Selected RTO vs Today</small>
-            </div>
-            <div class="table-box" style="max-height:420px;">
-              <table>
-                <thead><tr><th>Remark</th><th>Selected RTO</th><th>Today</th><th>Stage</th></tr></thead>
-                <tbody id="remarkMatrixBody"></tbody>
-              </table>
-            </div>
+      <!-- PAGE 1: DEDICATED VEHICLE REMARK CHECK -->
+      <section id="page-remark-check" class="page active">
+        <div class="card">
+          <div class="card-head">
+            <h3>Instant Vehicle Remark &amp; Status Lookup</h3>
+            <small id="remarkCountText">Enter Vehicle Number, IMEI, ICCID, or Serial</small>
           </div>
-
-          <div class="panel-card">
-            <div class="panel-head">
-              <h3>Teammate Leaderboard</h3>
-              <small id="teamSubtitle">Normalized from Sheet1</small>
-            </div>
-            <div class="table-box" style="max-height:210px; margin-bottom:14px;">
-              <table>
-                <thead><tr><th>Teammate</th><th>Issued</th><th>Total</th></tr></thead>
-                <tbody id="teamBody"></tbody>
-              </table>
-            </div>
-            <canvas id="remarkChart" height="150"></canvas>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <input id="remarkQuery" style="flex:1;min-width:260px;" placeholder="e.g. HR55BE0992, 868329087710269, or ICCID..." />
+            <select id="remarkStageFilter">
+              <option value="">All Stages</option>
+              <option value="issued">Certificate Issued</option>
+              <option value="pending">Pending / Not Live</option>
+              <option value="blocked">Blocked / Tagged / Action</option>
+              <option value="process">In Process</option>
+            </select>
+            <button class="brass" id="copyRemarkBtn" type="button">Copy Summary</button>
           </div>
         </div>
 
-        <div class="panel-card">
-          <div class="panel-head">
-            <h3>Project Installation Summary (B:E Equivalent)</h3>
-            <small>Click any RTO row to focus filter</small>
-          </div>
-          <div class="table-box" style="max-height:300px;">
-            <table>
-              <thead><tr><th>Project / RTO</th><th>Records</th><th>Certificate Issued</th><th>Issued %</th></tr></thead>
-              <tbody id="projectBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- VIEW 2: TODAY LIVE DESK -->
-      <section id="view-today" class="view">
-        <div class="ledger-grid">
-          <div class="panel-card">
-            <div class="panel-head"><h3>Today Output by Teammate</h3><small>Bar Breakdown</small></div>
-            <canvas id="todayChart" height="220"></canvas>
-          </div>
-          <div class="panel-card">
-            <div class="panel-head"><h3>Today Leaderboard</h3><small>Filtered by Date &amp; RTO</small></div>
-            <div class="table-box" style="max-height:320px;">
-              <table><thead><tr><th>Teammate</th><th>Issued</th><th>Total</th></tr></thead><tbody id="todayTeamBody"></tbody></table>
-            </div>
-          </div>
-        </div>
-        <div class="table-box">
-          <table><thead><tr><th>Vehicle</th><th>RTO</th><th>Remark</th><th>Teammate</th><th>Time</th><th>IMEI</th></tr></thead><tbody id="todayRowsBody"></tbody></table>
-        </div>
-      </section>
-
-      <!-- VIEW 3: CERTIFICATE LOG -->
-      <section id="view-cert" class="view">
-        <div class="table-box">
+        <div class="result-grid" id="remarkCards"></div>
+        <div class="table-wrap">
           <table>
-            <thead><tr><th>Vehicle</th><th>RTO</th><th>Date</th><th>Time</th><th>Teammate</th><th>IMEI</th><th>Serial</th></tr></thead>
-            <tbody id="certRowsBody"></tbody>
+            <thead>
+              <tr>
+                <th>VEHICLE NUMBER</th><th>PROJECT</th><th>STAGE</th><th>REMARK</th>
+                <th>TEAMMATE</th><th>DATE</th><th>R.DATE</th><th>IMEI</th>
+              </tr>
+            </thead>
+            <tbody id="remarkTableBody"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- VIEW 4: FULL SHEET1 LEDGER -->
-      <section id="view-ledger" class="view">
-        <div class="table-box">
-          <table><thead id="ledgerHead"></thead><tbody id="ledgerBody"></tbody></table>
+      <!-- PAGE 2: SHEET 1 WITH FILTERS ON ALL 9 COLUMNS -->
+      <section id="page-sheet1" class="page">
+        <div class="filters-9">
+          <label>DATE<input id="fDate" placeholder="YYYY-MM-DD" /></label>
+          <label>PROJECT<select id="fProject"><option value="">All</option></select></label>
+          <label>REMARK<select id="fRemark"><option value="">All</option></select></label>
+          <label>VEHICLE NUMBER<input id="fVehicle" placeholder="Search vehicle..." /></label>
+          <label>DEVICE<select id="fDevice"><option value="">All</option></select></label>
+          <label>R.DATE<input id="fRDate" placeholder="YYYY-MM-DD" /></label>
+          <label>TIME<input id="fTime" placeholder="AM/PM or HH:MM" /></label>
+          <label>MONTH<select id="fMonth"><option value="">All</option></select></label>
+          <label>TEAMMATE<select id="fTeammate"><option value="">All</option></select></label>
+        </div>
+
+        <div class="filter-actions">
+          <span class="mono" id="sheet1Count">0 rows</span>
+          <button id="resetSheet1FiltersBtn" type="button">Reset All Filters</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>DATE</th><th>PROJECT</th><th>REMARK</th><th>VEHICLE NUMBER</th>
+                <th>DEVICE</th><th>R.DATE</th><th>TIME</th><th>MONTH</th><th>TEAMMATE</th>
+              </tr>
+            </thead>
+            <tbody id="sheet1Body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PAGE 3: SHEET 6 PROJECT DASHBOARD -->
+      <section id="page-sheet6" class="page">
+        <div class="filter-actions">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <label style="font-size:12px;font-weight:700;color:var(--muted);">PROJECT FILTER:</label>
+            <select id="s6ProjectFilter" style="min-width:220px;"><option value="">All Projects</option></select>
+            <input type="date" id="s6TodayDate" />
+          </div>
+          <span class="mono" id="s6ScopeLabel">All Projects</span>
+        </div>
+
+        <div class="funnel-grid" id="s6FunnelGrid"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h3>Project Remarks Breakdown</h3><small>Selected Project vs Today</small></div>
+            <div class="table-wrap" style="max-height:360px;">
+              <table>
+                <thead><tr><th>REMARK</th><th>PROJECT COUNT</th><th>TODAY</th><th>STAGE</th></tr></thead>
+                <tbody id="s6RemarkBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Teammate Performance</h3><small>Issued vs Total</small></div>
+            <div class="table-wrap" style="max-height:190px;margin-bottom:12px;">
+              <table><thead><tr><th>TEAMMATE</th><th>ISSUED</th><th>TOTAL</th></tr></thead><tbody id="s6TeamBody"></tbody></table>
+            </div>
+            <canvas id="s6Chart" height="145"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 4: TODAY LIVE — TEAM IPP + PROJECT-WISE CERTIFICATION -->
+      <section id="page-today" class="page">
+        <div class="filter-actions">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <label style="font-size:12px;font-weight:700;color:var(--muted);">DATE:</label>
+            <input type="date" id="todayDateFilter" />
+            <select id="todayProjectFilter"><option value="">All Projects</option></select>
+            <select id="todayTeammateFilter"><option value="">All Teammates</option></select>
+            <label class="pill-chk"><input type="checkbox" id="todayIppOnly" /> IPP Only</label>
+          </div>
+          <button id="copyTodayBriefBtn" type="button">Copy Today Brief</button>
+        </div>
+
+        <div class="proj-strip" id="todayProjCards"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h3>Team IPP vs Certificate Issued</h3><small>Today Stacked Breakdown</small></div>
+            <canvas id="todayTeamChart" height="220"></canvas>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Project-Wise Certification</h3><small>Today Issued vs IPP</small></div>
+            <canvas id="todayProjChart" height="220"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Combined Matrix: Team IPP &amp; Project-Wise Certification</h3><small>Click row to inspect entries</small></div>
+          <div class="table-wrap" style="max-height:360px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>TEAMMATE</th><th>PROJECT</th><th>CERT ISSUED</th><th>IPP (PENDING / ACTION)</th>
+                  <th>TOTAL</th><th>CERT %</th>
+                </tr>
+              </thead>
+              <tbody id="todayMatrixBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>VEHICLE NUMBER</th><th>PROJECT</th><th>TEAMMATE</th><th>STAGE</th>
+                <th>REMARK</th><th>TIME</th><th>R.DATE</th><th>IMEI</th>
+              </tr>
+            </thead>
+            <tbody id="todayRowsBody"></tbody>
+          </table>
         </div>
       </section>
     </main>
   </div>
 
-  <!-- Vehicle Dossier Drawer -->
-  <div class="drawer-backdrop" id="drawerBackdrop">
+  <!-- Dossier Drawer -->
+  <div class="drawer-bg" id="drawerBg">
     <aside class="drawer">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span class="brand-tag" style="color:var(--brass);">Vehicle Dossier</span>
+        <span class="eyebrow" style="color:var(--brass);">Vehicle Dossier</span>
         <button id="closeDrawerBtn" type="button">Close</button>
       </div>
-      <h2 id="dVehicle">—</h2>
+      <h2 id="dVeh">—</h2>
       <div id="dBadge"></div>
       <div class="kv" id="dKv"></div>
-      <button class="primary" id="copyDossierBtn" type="button" style="width:100%;">Copy Certificate Summary</button>
+      <button class="dark" id="copyDrawerBtn" type="button" style="width:100%;">Copy Vehicle Summary</button>
     </aside>
-  </div>
-
-  <!-- Status Lookup Modal -->
-  <div class="modal-backdrop" id="lookupBackdrop">
-    <div class="modal">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 style="margin:0;font-family:'Cormorant Garamond',serif;font-size:28px;">Status &amp; Remark Check</h3>
-        <button id="closeLookupBtn" type="button">Close</button>
-      </div>
-      <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <input id="lookupInput" style="flex:1;" placeholder="Vehicle number, IMEI, ICCID, or Serial..." />
-        <button id="copyLookupBtn" type="button">Copy</button>
-      </div>
-      <div id="lookupSummary" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;"></div>
-      <div class="table-box" style="max-height:360px;">
-        <table><thead><tr><th>Vehicle</th><th>RTO</th><th>Stage</th><th>Remark</th><th>Teammate</th><th>IMEI</th></tr></thead><tbody id="lookupBody"></tbody></table>
-      </div>
-    </div>
   </div>
 
   <script>
@@ -351,17 +396,8 @@
       "vikash","rajshekhar","sanjay","lakshya","sonu","vivek","vishu","raghav",
       "pushpendra","devendra","arun","shalu","yogesh.sain","shalu.singh","inderjeet","rajnish","ajit","chetan","kunal","ashish"
     ]);
-    const REMARK_LIST = [
-      "Certificate Issued","Tagged By Another Franchise","MINS DEVICE","vehicle not live","Deboarded",
-      "Top-up Done","No Info","Check not clear","wrong device","Device Removed","Double form filled",
-      "Only activation pending","Need vehicle number","Wrong device","Need 2 Year Payment",
-      "Untagged by the operator","Top-up Pending","Tagging pending","Tagging Done",
-      "Opreator Denid For OTP","Registration Number does not Exist!!!","Inventory","wrong validity","Device change"
-    ];
 
-    let rawRecords = [], cleanRecords = [], sheetNames = [];
-    let currentView = "rto", activeTab = "Sheet1", charts = {}, syncTimer = null, exportRows = [], dossierText = "", lookupText = "";
-    let healthStats = { clean: 0, shifted: 0, dirtyTm: 0, noImei: 0 };
+    let rowsAll = [], charts = {}, syncTimer = null, currentPage = "remark-check", exportData = [], drawerText = "", remarkCopyText = "", todayBriefText = "";
 
     const str = (v) => (v === null || v === undefined ? "" : String(v).trim());
     const normDate = (v) => {
@@ -370,66 +406,60 @@
       const m = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
       return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
     };
-    const normVehicle = (v) => str(v).toUpperCase().replace(/^Z(?=[A-Z]{2}\d)/, "").replace(/AIS$/i, "");
+    const normVeh = (v) => str(v).toUpperCase().replace(/^Z(?=[A-Z]{2}\d)/, "").replace(/AIS$/i, "");
 
-    function normalizeRow(r) {
+    function normalizeRecord(r) {
       let shifted = false;
       const vals = Object.values(r).map(str);
       let teammate = str(r.TEAMMATE || r.USER || r.ISSUED_BY);
       let month = str(r.MONTH);
 
-      // Detect column-shift patterns seen in Sheet1
-      if (/^teammate$/i.test(teammate) && vals.length) {
-        const found = vals.find((x) => KNOWN_TEAMMATES.has(x.toLowerCase()));
-        if (found) { teammate = found; shifted = true; }
+      if (/^teammate$/i.test(teammate)) {
+        const hit = vals.find((x) => KNOWN_TEAMMATES.has(x.toLowerCase()));
+        if (hit) { teammate = hit; shifted = true; }
       }
       if (month && KNOWN_TEAMMATES.has(month.toLowerCase()) && (!teammate || /^\d{2}\/\d{2}\/\d{4}$/.test(teammate))) {
-        teammate = month;
-        month = "";
-        shifted = true;
+        teammate = month; month = ""; shifted = true;
       }
 
       const dirtyTm = !teammate || /email not found|detail not found|2gw_|teammate/i.test(teammate);
       const imei = str(r.IMEI);
       const noImei = !/^\d{10,}$/.test(imei);
-      const remarkRaw = str(r.REMARK);
-      const remark = /tagged by another franshise/i.test(remarkRaw) ? "Tagged By Another Franchise" : remarkRaw;
-      const project = str(r.PROJECT || r.RTO || "UNKNOWN").replace(/\s+/g, " ");
+      const remRaw = str(r.REMARK);
+      const remark = /tagged by another franshise/i.test(remRaw) ? "Tagged By Another Franchise" : (remRaw || "No Info");
 
       return {
         _shifted: shifted, _dirtyTm: dirtyTm, _noImei: noImei,
         DATE: normDate(r.DATE),
-        PROJECT: project,
-        REMARK: remark || "No Info",
-        IMEI: imei,
-        SERIAL: str(r["SERAIL NU."] || r.SERIAL_NO || r.SERIAL),
-        ICCID: str(r.ICCID),
-        VEHICLE: normVehicle(r["VEHICLE NUMBER"] || r.VEHICLE),
-        VEHICLE_RAW: str(r["VEHICLE NUMBER"] || r.VEHICLE),
+        PROJECT: str(r.PROJECT || r.RTO || "UNKNOWN").replace(/\s+/g, " "),
+        REMARK: remark,
+        VEHICLE_NUMBER: normVeh(r["VEHICLE NUMBER"] || r.VEHICLE),
         DEVICE: str(r.DEVICE),
-        TIMESTAMP: str(r["TIME STAMP"] || r.TIMESTAMP),
-        TEAMMATE: dirtyTm ? "Unassigned / Audit" : teammate,
         R_DATE: normDate(r["R.DATE"] || r.R_DATE),
         TIME: str(r.TIME),
-        MONTH: month
+        MONTH: month,
+        TEAMMATE: dirtyTm ? "Unassigned" : teammate,
+        IMEI: imei,
+        SERIAL: str(r["SERAIL NU."] || r.SERIAL_NO || r.SERIAL),
+        ICCID: str(r.ICCID)
       };
     }
 
     function stageOf(remark) {
       const s = str(remark).toLowerCase();
-      if (s.includes("certificate issued")) return { label: "Issued", cls: "ok", bucket: "issued" };
+      if (s.includes("certificate issued")) return { key: "issued", label: "Certificate Issued", cls: "ok" };
       if (s.includes("tagged") || s.includes("wrong") || s.includes("deboarded") || s.includes("removed") || s.includes("does not exist"))
-        return { label: "Blocked / Action", cls: "bad", bucket: "blocked" };
+        return { key: "blocked", label: "Blocked / Action", cls: "bad" };
       if (s.includes("not live") || s.includes("no info") || s.includes("pending") || s.includes("otp") || s.includes("need"))
-        return { label: "Pending", cls: "warn", bucket: "pending" };
-      return { label: "In Process", cls: "warn", bucket: "process" };
+        return { key: "pending", label: "Pending", cls: "warn" };
+      return { key: "process", label: "In Process", cls: "warn" };
     }
 
     function fetchJsonp(url) {
       return new Promise((resolve, reject) => {
         const cb = "ais_cb_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
         const s = document.createElement("script");
-        const t = setTimeout(() => { cleanup(); reject(new Error("Auth/timeout")); }, 10000);
+        const t = setTimeout(() => { cleanup(); reject(new Error("Timeout")); }, 10000);
         function cleanup() { clearTimeout(t); delete window[cb]; s.remove(); }
         window[cb] = (d) => { cleanup(); resolve(d); };
         const sep = url.includes("?") ? "&" : "?";
@@ -440,294 +470,436 @@
     }
 
     async function loadData() {
-      const st = document.getElementById("syncStatus");
-      st.classList.remove("err");
-      st.textContent = "Syncing Sheet1...";
-      let payload, source = "Apps Script";
+      const meta = document.getElementById("syncMeta");
+      meta.classList.remove("err");
+      meta.textContent = "Syncing Sheet1...";
+      let payload, src = "Apps Script";
       try {
         const sep = APPS_SCRIPT_JSON_URL.includes("?") ? "&" : "?";
-        const r = await fetch(`${APPS_SCRIPT_JSON_URL}${sep}_=${Date.now()}`, { cache: "no-store" });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        payload = await r.json();
+        const res = await fetch(`${APPS_SCRIPT_JSON_URL}${sep}_=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        payload = await res.json();
       } catch (_) {
         try { payload = await fetchJsonp(APPS_SCRIPT_JSON_URL); }
         catch (e) {
           const fr = await fetch(`${LOCAL_JSON_URL}?_=${Date.now()}`, { cache: "no-store" });
           if (!fr.ok) throw new Error(`${e.message}; local ${fr.status}`);
           payload = await fr.json();
-          source = "Local Snapshot";
+          src = "Local Snapshot";
         }
       }
 
-      const sheetsObj = payload?.sheets || { Sheet1: { records: payload?.records || [] } };
-      sheetNames = payload?.sheetOrder || Object.keys(sheetsObj);
-      const preferred = sheetNames.find((n) => /^sheet1$/i.test(n)) || sheetNames[0];
-      rawRecords = sheetsObj[preferred]?.records || [];
+      const sheets = payload?.sheets || { Sheet1: { records: payload?.records || [] } };
+      const order = payload?.sheetOrder || Object.keys(sheets);
+      const s1Name = order.find((n) => /^sheet1$/i.test(n)) || order[0];
+      const raw = sheets[s1Name]?.records || [];
 
-      healthStats = { clean: rawRecords.length, shifted: 0, dirtyTm: 0, noImei: 0 };
-      cleanRecords = rawRecords.map((r) => {
-        const n = normalizeRow(r);
-        if (n._shifted) healthStats.shifted++;
-        if (n._dirtyTm) healthStats.dirtyTm++;
-        if (n._noImei) healthStats.noImei++;
+      let shifted = 0, dirty = 0, noImei = 0;
+      rowsAll = raw.map((r) => {
+        const n = normalizeRecord(r);
+        if (n._shifted) shifted++;
+        if (n._dirtyTm) dirty++;
+        if (n._noImei) noImei++;
         return n;
       });
 
-      document.getElementById("hClean").textContent = healthStats.clean;
-      document.getElementById("hShifted").textContent = healthStats.shifted;
-      document.getElementById("hDirtyTm").textContent = healthStats.dirtyTm;
-      document.getElementById("hNoImei").textContent = healthStats.noImei;
+      document.getElementById("hTotal").textContent = rowsAll.length;
+      document.getElementById("hShifted").textContent = shifted;
+      document.getElementById("hDirty").textContent = dirty;
+      document.getElementById("hNoImei").textContent = noImei;
 
-      renderTabPills();
-      populateFilters();
-      st.textContent = `${source} • ${cleanRecords.length} rows • ${new Date().toLocaleTimeString()}`;
-      render();
+      populateSelects();
+      renderGlobalKpis();
+      renderCurrentPage();
+      meta.textContent = `${src} • ${rowsAll.length} rows • ${new Date().toLocaleTimeString()}`;
     }
 
-    function renderTabPills() {
-      const defaults = sheetNames.length ? sheetNames : ["Sheet1","DETAILED","Sheet6","TODAY","CERTIFICATE ISSUE","RJ RTO","CLEAN_DASHBOARD"];
-      document.getElementById("tabPills").innerHTML = defaults.map((n) =>
-        `<button class="tab-pill ${n === activeTab ? "active" : ""}" data-tab="${n}" type="button">${n}</button>`
-      ).join("");
-      document.querySelectorAll(".tab-pill").forEach((b) => b.addEventListener("click", () => {
-        activeTab = b.dataset.tab;
-        renderTabPills();
-        if (/today/i.test(activeTab)) switchView("today");
-        else if (/cert/i.test(activeTab)) switchView("cert");
-        else if (/detailed|rj/i.test(activeTab)) {
-          if (/rj/i.test(activeTab)) document.getElementById("rtoFilter").value = "RJ-RTO";
-          switchView("rto");
-        } else switchView("ledger");
-      }));
-    }
-
-    function populateFilters() {
-      const rtos = [...new Set(cleanRecords.map((r) => r.PROJECT).filter(Boolean))].sort();
-      const months = [...new Set(cleanRecords.map((r) => r.MONTH).filter(Boolean))].sort();
-      const fill = (id, arr, label) => {
+    function populateSelects() {
+      const fill = (id, vals, label) => {
         const el = document.getElementById(id);
-        const cur = el.value;
-        el.innerHTML = `<option value="">${label}</option>` + arr.map((v) => `<option>${v}</option>`).join("");
-        el.value = arr.includes(cur) ? cur : "";
+        const prev = el.value;
+        el.innerHTML = `<option value="">${label}</option>` + vals.map((v) => `<option>${v}</option>`).join("");
+        el.value = vals.includes(prev) ? prev : "";
       };
-      fill("rtoFilter", rtos, "All RTOs (Master)");
-      fill("monthFilter", months, "All Months");
-      const df = document.getElementById("dateFilter");
-      if (!df.value) df.value = new Date().toISOString().slice(0, 10);
+      const uniq = (k) => [...new Set(rowsAll.map((r) => r[k]).filter(Boolean))].sort();
+      fill("fProject", uniq("PROJECT"), "All Projects");
+      fill("fRemark", uniq("REMARK"), "All Remarks");
+      fill("fDevice", uniq("DEVICE"), "All Devices");
+      fill("fMonth", uniq("MONTH"), "All Months");
+      fill("fTeammate", uniq("TEAMMATE"), "All Teammates");
+      fill("s6ProjectFilter", uniq("PROJECT"), "All Projects");
+      fill("todayProjectFilter", uniq("PROJECT"), "All Projects");
+      fill("todayTeammateFilter", uniq("TEAMMATE"), "All Teammates");
+
+      const dates = [...new Set(rowsAll.map((r) => r.R_DATE || r.DATE).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+      const latestDate = dates[dates.length - 1] || new Date().toISOString().slice(0, 10);
+      const td = document.getElementById("s6TodayDate");
+      if (!td.value) td.value = latestDate;
+      const tdf = document.getElementById("todayDateFilter");
+      if (!tdf.value) tdf.value = latestDate;
     }
 
-    function filteredBase() {
-      const rto = document.getElementById("rtoFilter").value;
-      const month = document.getElementById("monthFilter").value;
-      const q = str(document.getElementById("searchFilter").value).toLowerCase();
-      return cleanRecords.filter((r) =>
-        (!rto || r.PROJECT === rto) &&
-        (!month || r.MONTH === month) &&
-        (!q || [r.VEHICLE, r.IMEI, r.ICCID, r.SERIAL, r.REMARK, r.TEAMMATE, r.PROJECT].some((v) => v.toLowerCase().includes(q)))
+    function renderGlobalKpis() {
+      const issued = rowsAll.filter((r) => stageOf(r.REMARK).key === "issued").length;
+      const pending = rowsAll.filter((r) => stageOf(r.REMARK).key === "pending").length;
+      const blocked = rowsAll.filter((r) => stageOf(r.REMARK).key === "blocked").length;
+      const pct = rowsAll.length ? ((issued / rowsAll.length) * 100).toFixed(2) : "0.00";
+      document.getElementById("globalKpis").innerHTML = `
+        <div class="kpi"><span>Total Records</span><b>${rowsAll.length}</b></div>
+        <div class="kpi"><span>Certificate Issued</span><b>${issued}</b></div>
+        <div class="kpi"><span>Issued %</span><b>${pct}%</b></div>
+        <div class="kpi"><span>Pending</span><b>${pending}</b></div>
+        <div class="kpi"><span>Blocked / Action</span><b>${blocked}</b></div>
+      `;
+    }
+
+    function renderRemarkCheck() {
+      const q = str(document.getElementById("remarkQuery").value).toLowerCase();
+      const stageFilter = document.getElementById("remarkStageFilter").value;
+      const matches = rowsAll.filter((r) => {
+        const st = stageOf(r.REMARK);
+        const okStage = !stageFilter || st.key === stageFilter;
+        const okQ = !q || [r.VEHICLE_NUMBER, r.IMEI, r.ICCID, r.SERIAL, r.REMARK, r.PROJECT].some((v) => v.toLowerCase().includes(q));
+        return okStage && okQ;
+      });
+      exportData = matches;
+      document.getElementById("remarkCountText").textContent = `${matches.length} matching records`;
+
+      document.getElementById("remarkCards").innerHTML = matches.slice(0, 6).map((r) => {
+        const st = stageOf(r.REMARK);
+        return `
+          <div class="result-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <b class="mono">${r.VEHICLE_NUMBER || "N/A"}</b>
+              <span class="badge ${st.cls}">${st.label}</span>
+            </div>
+            <div style="margin-top:8px;font-size:12.5px;color:var(--muted);">
+              Remark: <b style="color:var(--ink);">${r.REMARK}</b><br/>
+              Project: ${r.PROJECT} • Teammate: ${r.TEAMMATE}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("remarkTableBody").innerHTML = matches.slice(0, 300).map((r, i) => {
+        const st = stageOf(r.REMARK);
+        return `
+          <tr data-idx="${i}">
+            <td class="mono"><b>${r.VEHICLE_NUMBER}</b></td><td>${r.PROJECT}</td>
+            <td><span class="badge ${st.cls}">${st.label}</span></td><td>${r.REMARK}</td>
+            <td>${r.TEAMMATE}</td><td>${r.DATE}</td><td>${r.R_DATE}</td><td class="mono">${r.IMEI}</td>
+          </tr>
+        `;
+      }).join("");
+      bindDrawer("#remarkTableBody tr", matches);
+
+      remarkCopyText = matches.slice(0, 25).map((r) =>
+        `${r.VEHICLE_NUMBER} | ${r.PROJECT} | ${r.REMARK} | ${r.TEAMMATE} | IMEI: ${r.IMEI}`
+      ).join("\n");
+    }
+
+    function getSheet1Filtered() {
+      const f = {
+        date: str(document.getElementById("fDate").value).toLowerCase(),
+        project: document.getElementById("fProject").value,
+        remark: document.getElementById("fRemark").value,
+        vehicle: str(document.getElementById("fVehicle").value).toLowerCase(),
+        device: document.getElementById("fDevice").value,
+        rDate: str(document.getElementById("fRDate").value).toLowerCase(),
+        time: str(document.getElementById("fTime").value).toLowerCase(),
+        month: document.getElementById("fMonth").value,
+        teammate: document.getElementById("fTeammate").value
+      };
+      return rowsAll.filter((r) =>
+        (!f.date || r.DATE.toLowerCase().includes(f.date)) &&
+        (!f.project || r.PROJECT === f.project) &&
+        (!f.remark || r.REMARK === f.remark) &&
+        (!f.vehicle || r.VEHICLE_NUMBER.toLowerCase().includes(f.vehicle)) &&
+        (!f.device || r.DEVICE === f.device) &&
+        (!f.rDate || r.R_DATE.toLowerCase().includes(f.rDate)) &&
+        (!f.time || r.TIME.toLowerCase().includes(f.time)) &&
+        (!f.month || r.MONTH === f.month) &&
+        (!f.teammate || r.TEAMMATE === f.teammate)
       );
     }
 
-    function drawBar(key, id, labels, data) {
-      charts[key]?.destroy();
-      const ctx = document.getElementById(id);
-      if (!ctx) return;
-      charts[key] = new Chart(ctx, {
-        type: "bar",
-        data: { labels, datasets: [{ label: "Count", data, backgroundColor: "#151c22", borderRadius: 4 }] },
-        options: { responsive: true, plugins: { legend: { display: false } } }
-      });
+    function renderSheet1() {
+      const rows = getSheet1Filtered();
+      exportData = rows;
+      document.getElementById("sheet1Count").textContent = `${rows.length} rows shown`;
+      document.getElementById("sheet1Body").innerHTML = rows.slice(0, 400).map((r, i) => `
+        <tr data-idx="${i}">
+          <td>${r.DATE}</td><td>${r.PROJECT}</td><td>${r.REMARK}</td>
+          <td class="mono"><b>${r.VEHICLE_NUMBER}</b></td><td>${r.DEVICE}</td>
+          <td>${r.R_DATE}</td><td>${r.TIME}</td><td>${r.MONTH}</td><td>${r.TEAMMATE}</td>
+        </tr>
+      `).join("");
+      bindDrawer("#sheet1Body tr", rows);
     }
 
-    function render() {
-      const rows = filteredBase();
-      const rto = document.getElementById("rtoFilter").value || "ALL RTOs";
-      const dateVal = document.getElementById("dateFilter").value;
-      const todayRows = cleanRecords.filter((r) => (!dateVal || r.R_DATE === dateVal || r.DATE === dateVal) && (rto === "ALL RTOs" || r.PROJECT === rto));
+    function renderSheet6() {
+      const proj = document.getElementById("s6ProjectFilter").value;
+      const tDate = document.getElementById("s6TodayDate").value;
+      const rows = rowsAll.filter((r) => !proj || r.PROJECT === proj);
+      const todayRows = rows.filter((r) => !tDate || r.R_DATE === tDate || r.DATE === tDate);
+      exportData = rows;
 
-      const issuedCnt = rows.filter((r) => stageOf(r.REMARK).bucket === "issued").length;
-      const blockedCnt = rows.filter((r) => stageOf(r.REMARK).bucket === "blocked").length;
-      const pendingCnt = rows.filter((r) => stageOf(r.REMARK).bucket === "pending").length;
-      const pct = rows.length ? ((issuedCnt / rows.length) * 100).toFixed(2) : "0.00";
+      const label = proj || "All Projects";
+      document.getElementById("s6ScopeLabel").textContent = `${label} • ${rows.length} rows`;
 
-      document.getElementById("kpiStrip").innerHTML = `
-        <div class="kpi-cell"><span>Scope</span><b>${rto}</b></div>
-        <div class="kpi-cell"><span>Total Rows</span><b>${rows.length}</b></div>
-        <div class="kpi-cell"><span>Certificate Issued</span><b>${issuedCnt}</b></div>
-        <div class="kpi-cell"><span>Issued %</span><b>${pct}%</b></div>
-        <div class="kpi-cell"><span>Pending</span><b>${pendingCnt}</b></div>
-        <div class="kpi-cell"><span>Blocked / Action</span><b>${blockedCnt}</b></div>
-      `;
+      const issued = rows.filter((r) => stageOf(r.REMARK).key === "issued").length;
+      const pending = rows.filter((r) => stageOf(r.REMARK).key === "pending").length;
+      const blocked = rows.filter((r) => stageOf(r.REMARK).key === "blocked").length;
+      const process = rows.filter((r) => stageOf(r.REMARK).key === "process").length;
+      const pct = (n, d) => (d ? ((n / d) * 100).toFixed(2) : "0.00") + "%";
 
-      // Funnel Cards (RJ-RTO / Selected RTO + TODAY)
-      const pctOf = (n, d) => (d ? ((n / d) * 100).toFixed(2) : "0.00") + "%";
-      const procRows = rows.filter((r) => stageOf(r.REMARK).bucket === "process");
-      const todayIssued = todayRows.filter((r) => stageOf(r.REMARK).bucket === "issued").length;
-      document.getElementById("funnelGrid").innerHTML = `
-        <div class="funnel-box brass-top">
-          <h4>${rto} Funnel</h4>
-          <div class="funnel-row"><span>Certificate Issued</span><b>${issuedCnt} (${pctOf(issuedCnt, rows.length)})</b></div>
-          <div class="funnel-row"><span>In Process</span><b>${procRows.length} (${pctOf(procRows.length, rows.length)})</b></div>
-          <div class="funnel-row"><span>Pending</span><b>${pendingCnt} (${pctOf(pendingCnt, rows.length)})</b></div>
-          <div class="funnel-row"><span>Blocked / Action</span><b>${blockedCnt} (${pctOf(blockedCnt, rows.length)})</b></div>
-          <div class="funnel-row total"><span>FINAL TOTAL</span><b>${rows.length}</b></div>
+      document.getElementById("s6FunnelGrid").innerHTML = `
+        <div class="funnel gold">
+          <h4>${label} Funnel</h4>
+          <div class="f-row"><span>Certificate Issued</span><b>${issued} (${pct(issued, rows.length)})</b></div>
+          <div class="f-row"><span>In Process</span><b>${process} (${pct(process, rows.length)})</b></div>
+          <div class="f-row"><span>Pending</span><b>${pending} (${pct(pending, rows.length)})</b></div>
+          <div class="f-row"><span>Blocked / Action</span><b>${blocked} (${pct(blocked, rows.length)})</b></div>
+          <div class="f-row tot"><span>TOTAL</span><b>${rows.length}</b></div>
         </div>
-        <div class="funnel-box">
-          <h4>TODAY (${dateVal || "All"})</h4>
-          <div class="funnel-row"><span>Certificate Issued</span><b>${todayIssued}</b></div>
-          <div class="funnel-row"><span>Total Entries</span><b>${todayRows.length}</b></div>
-          <div class="funnel-row"><span>Conversion</span><b>${pctOf(todayIssued, todayRows.length)}</b></div>
-          <div class="funnel-row total"><span>SCOPE</span><b>${rto}</b></div>
+        <div class="funnel">
+          <h4>TODAY (${tDate || "All"})</h4>
+          <div class="f-row"><span>Issued</span><b>${todayRows.filter((r) => stageOf(r.REMARK).key === "issued").length}</b></div>
+          <div class="f-row"><span>Entries</span><b>${todayRows.length}</b></div>
+          <div class="f-row tot"><span>PROJECT</span><b>${label}</b></div>
         </div>
       `;
 
-      // Remark Matrix (F:H equivalent)
-      const extraRemarks = [...new Set(rows.map((r) => r.REMARK).filter((x) => !REMARK_LIST.includes(x)))];
-      const allRemarks = [...REMARK_LIST, ...extraRemarks];
-      document.getElementById("matrixSubtitle").textContent = `${rto} vs ${dateVal || "All"}`;
-      document.getElementById("remarkMatrixBody").innerHTML = allRemarks.map((rem) => {
-        const cSel = rows.filter((r) => r.REMARK.toLowerCase() === rem.toLowerCase()).length;
-        const cTod = todayRows.filter((r) => r.REMARK.toLowerCase() === rem.toLowerCase()).length;
+      const remarks = [...new Set(rows.map((r) => r.REMARK))].sort();
+      document.getElementById("s6RemarkBody").innerHTML = remarks.map((rem) => {
+        const c = rows.filter((r) => r.REMARK === rem).length;
+        const t = todayRows.filter((r) => r.REMARK === rem).length;
         const st = stageOf(rem);
-        return `<tr><td>${rem}</td><td><b>${cSel}</b></td><td>${cTod}</td><td><span class="badge ${st.cls}">${st.label}</span></td></tr>`;
+        return `<tr><td>${rem}</td><td><b>${c}</b></td><td>${t}</td><td><span class="badge ${st.cls}">${st.label}</span></td></tr>`;
       }).join("");
 
-      // Teammate Leaderboard
       const tmMap = {};
       rows.forEach((r) => {
         tmMap[r.TEAMMATE] = tmMap[r.TEAMMATE] || { issued: 0, total: 0 };
         tmMap[r.TEAMMATE].total++;
-        if (stageOf(r.REMARK).bucket === "issued") tmMap[r.TEAMMATE].issued++;
+        if (stageOf(r.REMARK).key === "issued") tmMap[r.TEAMMATE].issued++;
       });
       const tmList = Object.entries(tmMap).sort((a, b) => b[1].issued - a[1].issued);
-      document.getElementById("teamBody").innerHTML = tmList.map(([k, v]) => `<tr><td>${k}</td><td><b>${v.issued}</b></td><td>${v.total}</td></tr>`).join("");
-      drawBar("rem", "remarkChart", tmList.slice(0, 10).map(([k]) => k), tmList.slice(0, 10).map(([, v]) => v.issued));
+      document.getElementById("s6TeamBody").innerHTML = tmList.map(([k, v]) => `<tr><td>${k}</td><td><b>${v.issued}</b></td><td>${v.total}</td></tr>`).join("");
 
-      // Project Summary (B:E equivalent)
-      const projMap = {};
-      cleanRecords.forEach((r) => {
-        projMap[r.PROJECT] = projMap[r.PROJECT] || { total: 0, issued: 0 };
-        projMap[r.PROJECT].total++;
-        if (stageOf(r.REMARK).bucket === "issued") projMap[r.PROJECT].issued++;
+      charts.s6?.destroy();
+      charts.s6 = new Chart(document.getElementById("s6Chart"), {
+        type: "bar",
+        data: { labels: tmList.slice(0, 10).map(([k]) => k), datasets: [{ label: "Issued", data: tmList.slice(0, 10).map(([, v]) => v.issued), backgroundColor: "#141c24", borderRadius: 4 }] },
+        options: { responsive: true, plugins: { legend: { display: false } } }
       });
-      document.getElementById("projectBody").innerHTML = Object.entries(projMap).sort((a, b) => b[1].total - a[1].total).map(([p, v]) =>
-        `<tr data-rto="${p}"><td><b>${p}</b></td><td>${v.total}</td><td>${v.issued}</td><td>${pctOf(v.issued, v.total)}</td></tr>`
-      ).join("");
-      document.querySelectorAll("#projectBody tr").forEach((tr) => tr.addEventListener("click", () => {
-        document.getElementById("rtoFilter").value = tr.dataset.rto;
-        render();
-      }));
-
-      // View 2: Today
-      const tMap = {};
-      todayRows.forEach((r) => {
-        tMap[r.TEAMMATE] = tMap[r.TEAMMATE] || { issued: 0, total: 0 };
-        tMap[r.TEAMMATE].total++;
-        if (stageOf(r.REMARK).bucket === "issued") tMap[r.TEAMMATE].issued++;
-      });
-      const tList = Object.entries(tMap).sort((a, b) => b[1].issued - a[1].issued);
-      document.getElementById("todayTeamBody").innerHTML = tList.map(([k, v]) => `<tr><td>${k}</td><td><b>${v.issued}</b></td><td>${v.total}</td></tr>`).join("");
-      drawBar("tod", "todayChart", tList.slice(0, 12).map(([k]) => k), tList.slice(0, 12).map(([, v]) => v.issued));
-      document.getElementById("todayRowsBody").innerHTML = todayRows.slice(0, 250).map((r, i) =>
-        `<tr data-idx="${i}"><td><b class="mono">${r.VEHICLE}</b></td><td>${r.PROJECT}</td><td>${r.REMARK}</td><td>${r.TEAMMATE}</td><td>${r.TIME}</td><td class="mono">${r.IMEI}</td></tr>`
-      ).join("");
-      attachDrawer("#todayRowsBody tr", todayRows);
-
-      // View 3: Cert Log
-      const certRows = rows.filter((r) => stageOf(r.REMARK).bucket === "issued");
-      document.getElementById("certRowsBody").innerHTML = certRows.slice(0, 300).map((r, i) =>
-        `<tr data-idx="${i}"><td><b class="mono">${r.VEHICLE}</b></td><td>${r.PROJECT}</td><td>${r.R_DATE || r.DATE}</td><td>${r.TIME}</td><td>${r.TEAMMATE}</td><td class="mono">${r.IMEI}</td><td class="mono">${r.SERIAL}</td></tr>`
-      ).join("");
-      attachDrawer("#certRowsBody tr", certRows);
-
-      // View 4: Full Ledger
-      const cols = ["VEHICLE","PROJECT","REMARK","TEAMMATE","DATE","R_DATE","TIME","MONTH","IMEI","SERIAL","ICCID","DEVICE"];
-      document.getElementById("ledgerHead").innerHTML = `<tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr>`;
-      document.getElementById("ledgerBody").innerHTML = rows.slice(0, 400).map((r, i) =>
-        `<tr data-idx="${i}">${cols.map((c) => `<td class="${["VEHICLE","IMEI","SERIAL","ICCID"].includes(c) ? "mono" : ""}">${r[c]}</td>`).join("")}</tr>`
-      ).join("");
-      attachDrawer("#ledgerBody tr", rows);
-
-      exportRows = currentView === "cert" ? certRows : currentView === "today" ? todayRows : rows;
-      runLookup();
     }
 
-    function attachDrawer(selector, list) {
+    function renderToday() {
+      const dateVal = document.getElementById("todayDateFilter").value;
+      const projVal = document.getElementById("todayProjectFilter").value;
+      const tmVal = document.getElementById("todayTeammateFilter").value;
+      const ippOnly = document.getElementById("todayIppOnly").checked;
+
+      const dateScoped = rowsAll.filter((r) => !dateVal || r.R_DATE === dateVal || r.DATE === dateVal);
+
+      // Project-wise cards (date scoped so team can switch projects with 1 click)
+      const pMap = {};
+      dateScoped.forEach((r) => {
+        pMap[r.PROJECT] = pMap[r.PROJECT] || { issued: 0, ipp: 0, total: 0 };
+        pMap[r.PROJECT].total++;
+        if (stageOf(r.REMARK).key === "issued") pMap[r.PROJECT].issued++;
+        else pMap[r.PROJECT].ipp++;
+      });
+      const pEntries = Object.entries(pMap).sort((a, b) => b[1].total - a[1].total);
+      document.getElementById("todayProjCards").innerHTML = pEntries.map(([p, v]) => {
+        const pct = v.total ? ((v.issued / v.total) * 100).toFixed(0) : "0";
+        return `
+          <div class="proj-card ${projVal === p ? "active" : ""}" data-proj="${p}">
+            <b>${p}</b>
+            <div class="proj-meta"><span>Cert: <b style="color:var(--ok-fg);">${v.issued}</b></span><span>IPP: <b style="color:var(--warn-fg);">${v.ipp}</b></span><span>${pct}%</span></div>
+          </div>
+        `;
+      }).join("");
+      document.querySelectorAll("#todayProjCards .proj-card").forEach((el) => el.addEventListener("click", () => {
+        const sel = document.getElementById("todayProjectFilter");
+        sel.value = sel.value === el.dataset.proj ? "" : el.dataset.proj;
+        renderToday();
+      }));
+
+      const scoped = dateScoped.filter((r) =>
+        (!projVal || r.PROJECT === projVal) &&
+        (!tmVal || r.TEAMMATE === tmVal)
+      );
+      const rows = ippOnly ? scoped.filter((r) => stageOf(r.REMARK).key !== "issued") : scoped;
+      exportData = rows;
+
+      // Combined Team x Project Matrix
+      const pairMap = {};
+      scoped.forEach((r) => {
+        const key = `${r.TEAMMATE}|||${r.PROJECT}`;
+        pairMap[key] = pairMap[key] || { team: r.TEAMMATE, project: r.PROJECT, issued: 0, ipp: 0, total: 0 };
+        pairMap[key].total++;
+        if (stageOf(r.REMARK).key === "issued") pairMap[key].issued++;
+        else pairMap[key].ipp++;
+      });
+      const matrix = Object.values(pairMap)
+        .filter((m) => !ippOnly || m.ipp > 0)
+        .sort((a, b) => (b.ipp + b.issued) - (a.ipp + a.issued));
+
+      document.getElementById("todayMatrixBody").innerHTML = matrix.map((m) => {
+        const pct = m.total ? ((m.issued / m.total) * 100).toFixed(1) : "0.0";
+        return `
+          <tr data-team="${m.team}" data-proj="${m.project}">
+            <td><b>${m.team}</b></td><td>${m.project}</td>
+            <td><span class="badge ok">${m.issued}</span></td>
+            <td><span class="badge warn">${m.ipp}</span></td>
+            <td><b>${m.total}</b></td><td class="mono">${pct}%</td>
+          </tr>
+        `;
+      }).join("");
+      document.querySelectorAll("#todayMatrixBody tr").forEach((tr) => tr.addEventListener("click", () => {
+        document.getElementById("todayTeammateFilter").value = tr.dataset.team;
+        document.getElementById("todayProjectFilter").value = tr.dataset.proj;
+        renderToday();
+      }));
+
+      // Team Chart (Issued vs IPP)
+      const tmAgg = {};
+      scoped.forEach((r) => {
+        tmAgg[r.TEAMMATE] = tmAgg[r.TEAMMATE] || { issued: 0, ipp: 0 };
+        if (stageOf(r.REMARK).key === "issued") tmAgg[r.TEAMMATE].issued++;
+        else tmAgg[r.TEAMMATE].ipp++;
+      });
+      const tmTop = Object.entries(tmAgg).sort((a, b) => (b[1].issued + b[1].ipp) - (a[1].issued + a[1].ipp)).slice(0, 10);
+      charts.todayTeam?.destroy();
+      charts.todayTeam = new Chart(document.getElementById("todayTeamChart"), {
+        type: "bar",
+        data: {
+          labels: tmTop.map(([k]) => k),
+          datasets: [
+            { label: "Certificate Issued", data: tmTop.map(([, v]) => v.issued), backgroundColor: "#14532d" },
+            { label: "IPP", data: tmTop.map(([, v]) => v.ipp), backgroundColor: "#b48c3e" }
+          ]
+        },
+        options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true } } }
+      });
+
+      // Project Chart (Issued vs IPP)
+      const pTop = pEntries.slice(0, 10);
+      charts.todayProj?.destroy();
+      charts.todayProj = new Chart(document.getElementById("todayProjChart"), {
+        type: "bar",
+        data: {
+          labels: pTop.map(([k]) => k),
+          datasets: [
+            { label: "Certificate Issued", data: pTop.map(([, v]) => v.issued), backgroundColor: "#141c24" },
+            { label: "IPP", data: pTop.map(([, v]) => v.ipp), backgroundColor: "#d97706" }
+          ]
+        },
+        options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true } } }
+      });
+
+      document.getElementById("todayRowsBody").innerHTML = rows.slice(0, 300).map((r, i) => {
+        const st = stageOf(r.REMARK);
+        return `
+          <tr data-idx="${i}">
+            <td class="mono"><b>${r.VEHICLE_NUMBER}</b></td><td>${r.PROJECT}</td><td>${r.TEAMMATE}</td>
+            <td><span class="badge ${st.cls}">${st.label}</span></td><td>${r.REMARK}</td>
+            <td>${r.TIME}</td><td>${r.R_DATE}</td><td class="mono">${r.IMEI}</td>
+          </tr>
+        `;
+      }).join("");
+      bindDrawer("#todayRowsBody tr", rows);
+
+      const totCert = scoped.filter((r) => stageOf(r.REMARK).key === "issued").length;
+      const totIpp = scoped.length - totCert;
+      todayBriefText = [
+        `TODAY (${dateVal || "All"}) • ${projVal || "All Projects"} • Cert: ${totCert} | IPP: ${totIpp}`,
+        ...matrix.slice(0, 15).map((m) => `${m.team} [${m.project}]: Cert ${m.issued} | IPP ${m.ipp}`)
+      ].join("\n");
+    }
+
+    function bindDrawer(selector, list) {
       document.querySelectorAll(selector).forEach((tr) => tr.addEventListener("click", () => {
         const r = list[Number(tr.dataset.idx)];
         if (!r) return;
         const st = stageOf(r.REMARK);
-        document.getElementById("dVehicle").textContent = r.VEHICLE || "N/A";
+        document.getElementById("dVeh").textContent = r.VEHICLE_NUMBER || "N/A";
         document.getElementById("dBadge").innerHTML = `<span class="badge ${st.cls}">${st.label} • ${r.REMARK}</span>`;
         document.getElementById("dKv").innerHTML = [
-          ["Project / RTO", r.PROJECT], ["Teammate", r.TEAMMATE], ["Date", r.DATE],
-          ["Issued Date", r.R_DATE], ["Time", r.TIME], ["Month", r.MONTH],
-          ["IMEI", `<span class="mono">${r.IMEI}</span>`], ["Serial", `<span class="mono">${r.SERIAL}</span>`],
-          ["ICCID", `<span class="mono">${r.ICCID}</span>`], ["Device", r.DEVICE]
+          ["Project", r.PROJECT], ["Teammate", r.TEAMMATE], ["Date", r.DATE], ["R.Date", r.R_DATE],
+          ["Time", r.TIME], ["Month", r.MONTH], ["Device", r.DEVICE],
+          ["IMEI", `<span class="mono">${r.IMEI}</span>`], ["Serial", `<span class="mono">${r.SERIAL}</span>`], ["ICCID", `<span class="mono">${r.ICCID}</span>`]
         ].map(([k, v]) => `<span>${k}</span><b>${v || "—"}</b>`).join("");
-        dossierText = `Vehicle: ${r.VEHICLE} | RTO: ${r.PROJECT} | Status: ${r.REMARK} | Teammate: ${r.TEAMMATE} | IMEI: ${r.IMEI} | Date: ${r.R_DATE || r.DATE}`;
-        document.getElementById("drawerBackdrop").classList.add("open");
+        drawerText = `${r.VEHICLE_NUMBER} | ${r.PROJECT} | ${r.REMARK} | ${r.TEAMMATE} | IMEI: ${r.IMEI}`;
+        document.getElementById("drawerBg").classList.add("open");
       }));
     }
 
-    function runLookup() {
-      const q = str(document.getElementById("lookupInput").value).toLowerCase();
-      if (!q) {
-        document.getElementById("lookupSummary").textContent = "Type a vehicle number, IMEI, ICCID, or serial to check.";
-        document.getElementById("lookupBody").innerHTML = "";
-        lookupText = "";
-        return;
-      }
-      const matches = cleanRecords.filter((r) => [r.VEHICLE, r.IMEI, r.ICCID, r.SERIAL].some((v) => v.toLowerCase().includes(q)));
-      document.getElementById("lookupSummary").textContent = `Matches: ${matches.length}`;
-      document.getElementById("lookupBody").innerHTML = matches.slice(0, 100).map((r) => {
-        const st = stageOf(r.REMARK);
-        return `<tr><td class="mono"><b>${r.VEHICLE}</b></td><td>${r.PROJECT}</td><td><span class="badge ${st.cls}">${st.label}</span></td><td>${r.REMARK}</td><td>${r.TEAMMATE}</td><td class="mono">${r.IMEI}</td></tr>`;
-      }).join("");
-      lookupText = matches.map((r) => `${r.VEHICLE} | ${r.PROJECT} | ${r.REMARK} | IMEI: ${r.IMEI} | ${r.TEAMMATE}`).join("\n");
+    function switchPage(page) {
+      currentPage = page;
+      const titles = {
+        "remark-check": "Vehicle Remark Check",
+        "sheet1": "Sheet1 — Multi-Filter Ledger",
+        "sheet6": "Sheet6 — Project Dashboard",
+        "today": "Today Live — Team IPP & Project Cert"
+      };
+      document.getElementById("pageTitle").textContent = titles[page];
+      document.querySelectorAll("#pageNav .nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
+      document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === `page-${page}`));
+      renderCurrentPage();
     }
 
-    function switchView(v) {
-      currentView = v;
-      const titles = { rto: "RTO & Remark Matrix", today: "Today Live Desk", cert: "Certificate Issue Log", ledger: "Full Sheet1 Ledger" };
-      document.getElementById("viewTitle").textContent = titles[v] || "Ledger";
-      document.querySelectorAll("#navStack .nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
-      document.querySelectorAll(".view").forEach((s) => s.classList.toggle("active", s.id === `view-${v}`));
-      render();
+    function renderCurrentPage() {
+      if (currentPage === "remark-check") renderRemarkCheck();
+      else if (currentPage === "sheet1") renderSheet1();
+      else if (currentPage === "sheet6") renderSheet6();
+      else renderToday();
     }
 
     function exportCsv() {
-      if (!exportRows.length) return;
-      const cols = ["VEHICLE","PROJECT","REMARK","TEAMMATE","DATE","R_DATE","TIME","MONTH","IMEI","SERIAL","ICCID","DEVICE"];
+      if (!exportData.length) return;
+      const cols = ["DATE","PROJECT","REMARK","VEHICLE_NUMBER","DEVICE","R_DATE","TIME","MONTH","TEAMMATE","IMEI","SERIAL","ICCID"];
       const esc = (v) => `"${str(v).replace(/"/g, '""')}"`;
-      const csv = [cols.join(","), ...exportRows.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n");
+      const csv = [cols.join(","), ...exportData.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-      a.download = `ais_${currentView}.csv`;
+      a.download = `ais_${currentPage}.csv`;
       a.click();
     }
 
-    function resetSyncTimer() {
+    function resetTimer() {
       clearInterval(syncTimer);
       if (document.getElementById("autoSync").checked) syncTimer = setInterval(loadData, 30000);
     }
 
-    document.querySelectorAll("#navStack .nav-btn").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
-    ["rtoFilter","monthFilter","dateFilter","searchFilter"].forEach((id) => document.getElementById(id).addEventListener("input", render));
+    document.querySelectorAll("#pageNav .nav-btn").forEach((b) => b.addEventListener("click", () => switchPage(b.dataset.page)));
+    ["remarkQuery","remarkStageFilter"].forEach((id) => document.getElementById(id).addEventListener("input", renderRemarkCheck));
+    ["fDate","fProject","fRemark","fVehicle","fDevice","fRDate","fTime","fMonth","fTeammate"].forEach((id) =>
+      document.getElementById(id).addEventListener("input", renderSheet1)
+    );
+    document.getElementById("resetSheet1FiltersBtn").addEventListener("click", () => {
+      ["fDate","fProject","fRemark","fVehicle","fDevice","fRDate","fTime","fMonth","fTeammate"].forEach((id) => { document.getElementById(id).value = ""; });
+      renderSheet1();
+    });
+    ["s6ProjectFilter","s6TodayDate"].forEach((id) => document.getElementById(id).addEventListener("input", renderSheet6));
+    ["todayDateFilter","todayProjectFilter","todayTeammateFilter","todayIppOnly"].forEach((id) =>
+      document.getElementById(id).addEventListener("input", renderToday)
+    );
+    document.getElementById("copyTodayBriefBtn").addEventListener("click", () => todayBriefText && navigator.clipboard?.writeText(todayBriefText));
+    document.getElementById("copyRemarkBtn").addEventListener("click", () => remarkCopyText && navigator.clipboard?.writeText(remarkCopyText));
+    document.getElementById("closeDrawerBtn").addEventListener("click", () => document.getElementById("drawerBg").classList.remove("open"));
+    document.getElementById("copyDrawerBtn").addEventListener("click", () => drawerText && navigator.clipboard?.writeText(drawerText));
     document.getElementById("syncBtn").addEventListener("click", loadData);
     document.getElementById("csvBtn").addEventListener("click", exportCsv);
-    document.getElementById("autoSync").addEventListener("change", resetSyncTimer);
-    document.getElementById("closeDrawerBtn").addEventListener("click", () => document.getElementById("drawerBackdrop").classList.remove("open"));
-    document.getElementById("copyDossierBtn").addEventListener("click", () => dossierText && navigator.clipboard?.writeText(dossierText));
-    document.getElementById("openLookupBtn").addEventListener("click", () => { document.getElementById("lookupBackdrop").classList.add("open"); document.getElementById("lookupInput").focus(); });
-    document.getElementById("closeLookupBtn").addEventListener("click", () => document.getElementById("lookupBackdrop").classList.remove("open"));
-    document.getElementById("lookupInput").addEventListener("input", runLookup);
-    document.getElementById("copyLookupBtn").addEventListener("click", () => lookupText && navigator.clipboard?.writeText(lookupText));
+    document.getElementById("autoSync").addEventListener("change", resetTimer);
 
-    resetSyncTimer();
+    resetTimer();
     loadData().catch((e) => {
-      const st = document.getElementById("syncStatus");
-      st.classList.add("err");
-      st.textContent = `Sync failed: ${e.message}`;
+      const m = document.getElementById("syncMeta");
+      m.classList.add("err");
+      m.textContent = `Sync failed: ${e.message}`;
     });
   </script>
 </body>
